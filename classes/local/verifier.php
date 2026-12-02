@@ -1,0 +1,394 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Server-side isolated SQLite verifier for qtype_dblab.
+ *
+ * @package    qtype_dblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace qtype_dblab\local;
+
+/**
+ * Runs student SQL inside a child PHP CLI process with hard timeout and memory limits.
+ *
+ * @package    qtype_dblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class verifier {
+    /** @var float Hard timeout in seconds per worker execution. */
+    private const QUERY_TIMEOUT_SEC = 2.0;
+
+    /**
+     * Check whether the server can run isolated SQLite grading.
+     *
+     * @return array{available: bool, reason: string}
+     */
+    public static function check_environment(): array {
+        if (!extension_loaded('pdo_sqlite')) {
+            return ['available' => false, 'reason' => 'pdo_sqlite'];
+        }
+        if (!function_exists('proc_open') && !get_config('qtype_dblab', 'allowinprocess')) {
+            return ['available' => false, 'reason' => 'proc_open'];
+        }
+        return ['available' => true, 'reason' => ''];
+    }
+
+    /**
+     * Validate student SQL against forbidden constructs before execution.
+     *
+     * @param string $sql
+     * @return string|null Forbidden construct name or null if safe
+     */
+    public static function validate_safety(string $sql): ?string {
+        return sqltokens::find_forbidden($sql);
+    }
+
+    /**
+     * Execute a worker job in an isolated PHP CLI child process with a hard wall-clock timeout.
+     *
+     * @param array $payload Worker JSON payload
+     * @param float $timeoutsec Hard timeout in seconds
+     * @return array
+     */
+    public static function run_worker(array $payload, float $timeoutsec = self::QUERY_TIMEOUT_SEC): array {
+        $worker = dirname(__DIR__, 2) . '/cli/worker.php';
+        $phpbin = defined('PHP_BINARY') && PHP_BINARY ? PHP_BINARY : 'php';
+        $cmd = [$phpbin, '-d', 'memory_limit=64M', $worker];
+        $spec = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+        $proc = @proc_open($cmd, $spec, $pipes);
+        if (!is_resource($proc)) {
+            return ['ok' => false, 'error' => 'Failed to start SQLite verifier worker process'];
+        }
+
+        fwrite($pipes[0], json_encode($payload));
+        fclose($pipes[0]);
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+
+        $stdout = '';
+        $stderr = '';
+        $deadline = microtime(true) + $timeoutsec;
+        $timedout = false;
+
+        while (true) {
+            $stdout .= (string) stream_get_contents($pipes[1]);
+            $stderr .= (string) stream_get_contents($pipes[2]);
+            $status = proc_get_status($proc);
+            if (!$status['running']) {
+                break;
+            }
+            if (microtime(true) >= $deadline) {
+                $timedout = true;
+                proc_terminate($proc, 9);
+                break;
+            }
+            usleep(10000);
+        }
+
+        $stdout .= (string) stream_get_contents($pipes[1]);
+        $stderr .= (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($proc);
+
+        if ($timedout) {
+            return ['ok' => false, 'error' => 'Query timed out after ' . $timeoutsec . 's', 'timeout' => true];
+        }
+        $decoded = json_decode(trim($stdout), true);
+        if (!is_array($decoded)) {
+            return ['ok' => false, 'error' => trim($stderr) ?: 'Invalid verifier output'];
+        }
+        return $decoded;
+    }
+
+    /**
+     * Compare two SQLite result sets with configurable row order, column names and float tolerance.
+     *
+     * @param array $expected {columns: string[], rows: array[]}
+     * @param array $actual {columns: string[], rows: array[]}
+     * @param array $opts Grading options
+     * @return array{match: bool, reason: string}
+     */
+    public static function compare_results(array $expected, array $actual, array $opts = []): array {
+        $strictorder = !empty($opts['strictRowOrder']);
+        $strictcols = !empty($opts['strictColumnNames']);
+        $tol = isset($opts['floatTolerance']) ? (float) $opts['floatTolerance'] : 0.01;
+
+        $expcols = array_map('strtolower', $expected['columns'] ?? []);
+        $actcols = array_map('strtolower', $actual['columns'] ?? []);
+        if (count($expcols) !== count($actcols)) {
+            return ['match' => false, 'reason' => 'column_count_mismatch'];
+        }
+        if ($strictcols && $expcols !== $actcols) {
+            return ['match' => false, 'reason' => 'column_names_mismatch'];
+        }
+
+        $exprows = $expected['rows'] ?? [];
+        $actrows = $actual['rows'] ?? [];
+        if (count($exprows) !== count($actrows)) {
+            return ['match' => false, 'reason' => 'row_count_mismatch'];
+        }
+
+        $normrow = function(array $row): array {
+            return array_map(fn($v) => $v === null ? null : (is_numeric($v) ? (float) $v : trim((string) $v)), $row);
+        };
+        $expnorm = array_map($normrow, $exprows);
+        $actnorm = array_map($normrow, $actrows);
+
+        $roweq = function(array $a, array $b) use ($tol): bool {
+            if (count($a) !== count($b)) {
+                return false;
+            }
+            for ($i = 0; $i < count($a); $i++) {
+                if ($a[$i] === null || $b[$i] === null) {
+                    if ($a[$i] !== $b[$i]) {
+                        return false;
+                    }
+                } else if (is_float($a[$i]) && is_float($b[$i])) {
+                    if (abs($a[$i] - $b[$i]) > $tol) {
+                        return false;
+                    }
+                } else if ((string) $a[$i] !== (string) $b[$i]) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        if ($strictorder) {
+            for ($i = 0; $i < count($expnorm); $i++) {
+                if (!$roweq($expnorm[$i], $actnorm[$i])) {
+                    return ['match' => false, 'reason' => 'row_mismatch:' . ($i + 1)];
+                }
+            }
+            return ['match' => true, 'reason' => ''];
+        }
+
+        $used = [];
+        foreach ($expnorm as $er) {
+            $found = false;
+            foreach ($actnorm as $idx => $ar) {
+                if (!isset($used[$idx]) && $roweq($er, $ar)) {
+                    $used[$idx] = true;
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                return ['match' => false, 'reason' => 'row_set_mismatch'];
+            }
+        }
+        return ['match' => true, 'reason' => ''];
+    }
+
+    /**
+     * Grade a student SQL answer against question configuration.
+     *
+     * @param array $questioncfg {dataset, customschemasql, gradingmode, referencesql, hiddenseedsql, gradingconfig}
+     * @param string $studentsql
+     * @return array{fraction: float, passed: bool, message: string, details: array}
+     */
+    public static function grade(array $questioncfg, string $studentsql): array {
+        $env = self::check_environment();
+        if (!$env['available']) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:' . $env['reason'], 'details' => []];
+        }
+        $forbidden = self::validate_safety($studentsql);
+        if ($forbidden !== null) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'forbidden_sql:' . $forbidden, 'details' => []];
+        }
+
+        $opts = json_decode((string) ($questioncfg['gradingconfig'] ?? '{}'), true);
+        if (!is_array($opts)) {
+            $opts = [];
+        }
+        $constraints = sqltokens::check_constraints(
+            $studentsql,
+            is_array($opts['requiredClauses'] ?? null) ? $opts['requiredClauses'] : [],
+            is_array($opts['forbiddenKeywords'] ?? null) ? $opts['forbiddenKeywords'] : []
+        );
+        if (!empty($constraints)) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'constraints_failed', 'details' => $constraints];
+        }
+
+        $base = trim((string) ($questioncfg['customschemasql'] ?? ''));
+        if ($base === '') {
+            $base = datasets::get_sql((string) ($questioncfg['dataset'] ?? 'skola'));
+        }
+        $mode = (string) ($questioncfg['gradingmode'] ?? 'select_result');
+        $ref = (string) ($questioncfg['referencesql'] ?? '');
+        $hidden = trim((string) ($questioncfg['hiddenseedsql'] ?? ''));
+
+        if ($mode === 'sql_constraints') {
+            $run = self::run_worker(['seedSql' => $base, 'sql' => $studentsql]);
+            if (empty($run['ok'])) {
+                return ['fraction' => 0.0, 'passed' => false, 'message' => $run['error'] ?? 'sql_error', 'details' => []];
+            }
+            return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => []];
+        }
+
+        if ($mode === 'ddl_schema') {
+            return self::grade_ddl($base, $studentsql, $opts);
+        }
+
+        if ($mode === 'dml_state') {
+            return self::grade_dml($base, $studentsql, $ref, $opts);
+        }
+
+        // Default: select_result (+ optional anti-hardcode hidden seed pass).
+        $pubref = self::run_worker(['seedSql' => $base, 'sql' => $ref]);
+        $pubstu = self::run_worker(['seedSql' => $base, 'sql' => $studentsql]);
+        if (empty($pubstu['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => $pubstu['error'] ?? 'sql_error', 'details' => []];
+        }
+        if (empty($pubref['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'reference_error', 'details' => []];
+        }
+        $pubcmp = self::compare_results($pubref['result'], $pubstu['result'], $opts);
+        if (!$pubcmp['match']) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => $pubcmp['reason'], 'details' => ['public' => false]];
+        }
+
+        if ($hidden !== '') {
+            $hidseed = $base . "\n" . $hidden;
+            $hidref = self::run_worker(['seedSql' => $hidseed, 'sql' => $ref]);
+            $hidstu = self::run_worker(['seedSql' => $hidseed, 'sql' => $studentsql]);
+            if (empty($hidstu['ok'])) {
+                return ['fraction' => 0.5, 'passed' => false, 'message' => $hidstu['error'] ?? 'hidden_error', 'details' => ['public' => true, 'hidden' => false]];
+            }
+            $hidcmp = self::compare_results($hidref['result'], $hidstu['result'], $opts);
+            if (!$hidcmp['match']) {
+                return ['fraction' => 0.5, 'passed' => false, 'message' => 'hidden_' . $hidcmp['reason'], 'details' => ['public' => true, 'hidden' => false]];
+            }
+        }
+
+        return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => ['public' => true, 'hidden' => true]];
+    }
+
+    /**
+     * Grade a DML question (INSERT/UPDATE/DELETE) by comparing verification queries after execution.
+     *
+     * @param string $seed
+     * @param string $studentsql
+     * @param string $refsql
+     * @param array $opts
+     * @return array
+     */
+    private static function grade_dml(string $seed, string $studentsql, string $refsql, array $opts): array {
+        $vqs = is_array($opts['verificationQueries'] ?? null) ? $opts['verificationQueries'] : [];
+        if (empty($vqs)) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'missing_verification_queries', 'details' => []];
+        }
+        $refrun = self::run_worker(['seedSql' => $seed, 'sql' => $refsql, 'verifyQueries' => $vqs]);
+        $sturun = self::run_worker(['seedSql' => $seed, 'sql' => $studentsql, 'verifyQueries' => $vqs]);
+        if (empty($sturun['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => $sturun['error'] ?? 'sql_error', 'details' => []];
+        }
+        $passed = 0;
+        $total = count($vqs);
+        for ($i = 0; $i < $total; $i++) {
+            $cmp = self::compare_results($refrun['verifyResults'][$i] ?? [], $sturun['verifyResults'][$i] ?? [], $opts);
+            if ($cmp['match']) {
+                $passed++;
+            }
+        }
+        $fraction = $total > 0 ? round($passed / $total, 4) : 0.0;
+        return [
+            'fraction' => $fraction,
+            'passed' => $passed === $total,
+            'message' => $passed === $total ? 'ok' : "dml_passed:{$passed}/{$total}",
+            'details' => ['passed' => $passed, 'total' => $total],
+        ];
+    }
+
+    /**
+     * Grade a DDL question (CREATE TABLE / ALTER TABLE) using PRAGMA introspection.
+     *
+     * @param string $seed
+     * @param string $studentsql
+     * @param array $opts {expectedTables: array}
+     * @return array
+     */
+    private static function grade_ddl(string $seed, string $studentsql, array $opts): array {
+        $run = self::run_worker(['seedSql' => $seed, 'sql' => $studentsql, 'introspect' => true]);
+        if (empty($run['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => $run['error'] ?? 'sql_error', 'details' => []];
+        }
+        $schema = $run['schema'] ?? [];
+        $expected = is_array($opts['expectedTables'] ?? null) ? $opts['expectedTables'] : [];
+        if (empty($expected)) {
+            return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => []];
+        }
+        $checks = 0;
+        $passed = 0;
+        foreach ($expected as $spec) {
+            $tkey = strtolower((string) ($spec['name'] ?? ''));
+            $checks++;
+            if (!isset($schema[$tkey])) {
+                continue;
+            }
+            $passed++;
+            $cols = [];
+            foreach ($schema[$tkey]['columns'] as $c) {
+                $cols[strtolower($c['name'])] = $c;
+            }
+            foreach (($spec['columns'] ?? []) as $colspec) {
+                $checks++;
+                $cname = strtolower((string) ($colspec['name'] ?? $colspec));
+                if (!isset($cols[$cname])) {
+                    continue;
+                }
+                if (is_array($colspec) && !empty($colspec['pk']) && empty($cols[$cname]['pk'])) {
+                    continue;
+                }
+                if (is_array($colspec) && !empty($colspec['notNull']) && empty($cols[$cname]['notnull'])) {
+                    continue;
+                }
+                $passed++;
+            }
+            foreach (($spec['foreignKeys'] ?? []) as $fkspec) {
+                $checks++;
+                $wantcol = strtolower((string) ($fkspec['column'] ?? ''));
+                $wantref = strtolower((string) ($fkspec['refTable'] ?? ''));
+                $hit = false;
+                foreach ($schema[$tkey]['foreignKeys'] as $fk) {
+                    if (strtolower($fk['from']) === $wantcol && strtolower($fk['table']) === $wantref) {
+                        $hit = true;
+                        break;
+                    }
+                }
+                if ($hit) {
+                    $passed++;
+                }
+            }
+        }
+        $fraction = $checks > 0 ? round($passed / $checks, 4) : 1.0;
+        return [
+            'fraction' => $fraction,
+            'passed' => $passed === $checks,
+            'message' => $passed === $checks ? 'ok' : "ddl_passed:{$passed}/{$checks}",
+            'details' => ['passed' => $passed, 'total' => $checks],
+        ];
+    }
+}

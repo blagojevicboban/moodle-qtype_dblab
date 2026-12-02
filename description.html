@@ -1,0 +1,34 @@
+<p><strong>Auto-graded SQLite database question type for Moodle Quizzes with a client-side sandbox and isolated server-side PHP verification.</strong></p>
+
+<p>
+<a href="https://github.com/blagojevicboban/moodle-qtype_dblab/actions/workflows/ci.yml"><img src="https://github.com/blagojevicboban/moodle-qtype_dblab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+<img src="https://img.shields.io/badge/Moodle-4.5%20--%205.3-orange" alt="Moodle 4.5 - 5.3">
+<img src="https://img.shields.io/badge/License-GPL%20v3-blue" alt="GPL v3">
+</p>
+
+<p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
+
+<p><strong>DBLab vs. CodeLab:</strong> DBLab grades <strong>SQLite</strong> queries directly on the Moodle server without an external runner. For MySQL/MariaDB quiz questions, use <code>qtype_codelab</code>.</p>
+
+<p><strong>Key features</strong></p>
+<ul>
+<li><strong>Zero-leak architecture:</strong> Reference SQL, hidden seed rows and grading rules stay strictly on the server; the browser receives only the public schema and starter query.</li>
+<li><strong>Isolated server verification:</strong> Executes student SQL in a child PHP CLI process with hard timeout and memory limits against an in-memory <code>PDO_SQLITE</code> database.</li>
+<li><strong>Anti-hardcoding:</strong> Runs <code>SELECT</code> answers against both public data and optional hidden seed rows.</li>
+<li><strong>Four grading modes:</strong> <code>SELECT</code> result comparison, DML resulting state, DDL schema introspection and token-level SQL construct constraints.</li>
+<li><strong>Full Backup &amp; Restore:</strong> Preserves all question options, hidden seeds and grading settings across course backups.</li>
+</ul>
+
+<p><strong>The DBLab plugins</strong></p>
+<ul>
+<li><strong>DBLab SQLite Sandbox</strong> (<code>filter_dblab</code>) — renders interactive SQLite labs in Moodle content.</li>
+<li><strong>Tiny DBLab</strong> (<code>tiny_dblab</code>) — TinyMCE dialog to insert and edit DBLab blocks.</li>
+<li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) — auto-graded SQLite quiz questions <em>(this plugin)</em>.</li>
+</ul>
+
+<p><strong>Requirements</strong></p>
+<ul>
+<li>Moodle 4.5 to 5.3, PHP 8.2+.</li>
+<li>Required dependency: <code>filter_dblab</code>.</li>
+<li>Recommended PHP extension: <code>pdo_sqlite</code> (checked on install and admin settings).</li>
+</ul>

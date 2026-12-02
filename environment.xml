@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<COMPATIBILITY_MATRIX>
+  <PLUGIN name="qtype_dblab">
+    <PHP_EXTENSIONS>
+      <PHP_EXTENSION name="pdo_sqlite" level="optional">
+        <FEEDBACK>
+          <ON_CHECK message="pdosqlitemissing" plugin="qtype_dblab" />
+        </FEEDBACK>
+      </PHP_EXTENSION>
+    </PHP_EXTENSIONS>
+  </PLUGIN>
+</COMPATIBILITY_MATRIX>

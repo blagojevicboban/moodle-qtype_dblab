@@ -1,0 +1,51 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Language strings (sr_lt) for qtype_dblab.
+ *
+ * @package    qtype_dblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['allowinprocess'] = 'Dozvoli ocenjivanje u istom procesu';
+$string['allowinprocess_desc'] = 'Uključi samo ako je proc_open zabranjen na serveru i prihvataš izvršavanje učeničkog SQL-a u glavnom PHP procesu.';
+$string['correctansweris'] = 'Referentno SQL rešenje:';
+$string['customschemasql'] = 'Sopstvena SQL šema';
+$string['dataset'] = 'Ugrađena baza podataka';
+$string['envheading'] = 'Serversko SQLite okruženje za ocenjivanje';
+$string['envinfo'] = 'PHP pdo_sqlite: {$a->pdostatus} | Ugrađeni sql.js: {$a->sqljsversion} | proc_open dostupan: {$a->procstatus}';
+$string['gradingconfig'] = 'Opcije ocenjivanja (JSON)';
+$string['gradingmode'] = 'Režim ocenjivanja';
+$string['gradingunavailable'] = 'Automatsko serversko SQLite ocenjivanje nije dostupno (nedostaje pdo_sqlite ili proc_open). Potrebno je ručno ocenjivanje.';
+$string['hiddenseedsql'] = 'Skriveni SQL podaci (protiv hardkodovanja)';
+$string['mode_ddl_schema'] = 'DDL struktura šeme';
+$string['mode_dml_state'] = 'DML rezultujuće stanje';
+$string['mode_select_result'] = 'Poređenje SELECT rezultata';
+$string['mode_sql_constraints'] = 'Ograničenja SQL konstrukata';
+$string['pdosqlitemissing'] = 'PHP ekstenzija pdo_sqlite je preporučena za automatsko serversko ocenjivanje DBLab pitanja.';
+$string['pleaseenterananswer'] = 'Unesi SQL upit.';
+$string['pluginname'] = 'DBLab SQL';
+$string['pluginname_help'] = 'Učenici pišu i testiraju SQLite upite u pregledaču, a Moodle proverava rešenje na serveru.';
+$string['pluginnameadding'] = 'Dodavanje DBLab SQL pitanja';
+$string['pluginnameediting'] = 'Uređivanje DBLab SQL pitanja';
+$string['pluginnamesummary'] = 'Automatski ocenjivano SQLite pitanje sa klijentskom laboratorijom i serverskom proverom.';
+$string['privacy:metadata'] = 'Tip pitanja DBLab ne čuva lične podatke van standardnih Moodle pokušaja.';
+$string['referencesql'] = 'Referentni SQL (samo na serveru)';
+$string['startersql'] = 'Početni SQL';

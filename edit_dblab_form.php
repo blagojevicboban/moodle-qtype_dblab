@@ -1,0 +1,89 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Editing form for qtype_dblab questions.
+ *
+ * @package    qtype_dblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Form definition for creating and editing DBLab questions.
+ *
+ * @package    qtype_dblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_dblab_edit_form extends question_edit_form {
+    /**
+     * Add DBLab-specific fields to the question editing form.
+     *
+     * @param MoodleQuickForm $mform
+     */
+    protected function definition_inner($mform): void {
+        $env = \qtype_dblab\local\verifier::check_environment();
+        if (!$env['available']) {
+            $mform->addElement('static', 'envwarn', '', html_writer::div(
+                get_string('gradingunavailable', 'qtype_dblab'),
+                'alert alert-warning'
+            ));
+        }
+
+        $datasets = [];
+        foreach (\qtype_dblab\local\datasets::list_ids() as $id) {
+            $datasets[$id] = get_string('dataset_' . $id, 'filter_dblab');
+        }
+        $mform->addElement('select', 'dataset', get_string('dataset', 'qtype_dblab'), $datasets);
+        $mform->setDefault('dataset', 'skola');
+
+        $mform->addElement('textarea', 'customschemasql', get_string('customschemasql', 'qtype_dblab'), ['rows' => 5, 'cols' => 60]);
+        $mform->setType('customschemasql', PARAM_RAW);
+
+        $mform->addElement('textarea', 'startersql', get_string('startersql', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
+        $mform->setType('startersql', PARAM_RAW);
+
+        $modes = [
+            'select_result' => get_string('mode_select_result', 'qtype_dblab'),
+            'dml_state' => get_string('mode_dml_state', 'qtype_dblab'),
+            'ddl_schema' => get_string('mode_ddl_schema', 'qtype_dblab'),
+            'sql_constraints' => get_string('mode_sql_constraints', 'qtype_dblab'),
+        ];
+        $mform->addElement('select', 'gradingmode', get_string('gradingmode', 'qtype_dblab'), $modes);
+
+        $mform->addElement('textarea', 'referencesql', get_string('referencesql', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
+        $mform->setType('referencesql', PARAM_RAW);
+
+        $mform->addElement('textarea', 'hiddenseedsql', get_string('hiddenseedsql', 'qtype_dblab'), ['rows' => 3, 'cols' => 60]);
+        $mform->setType('hiddenseedsql', PARAM_RAW);
+
+        $mform->addElement('textarea', 'gradingconfig', get_string('gradingconfig', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
+        $mform->setType('gradingconfig', PARAM_RAW);
+        $mform->setDefault('gradingconfig', '{"strictRowOrder": false, "strictColumnNames": false, "floatTolerance": 0.01}');
+    }
+
+    /**
+     * Return the question type short name.
+     *
+     * @return string
+     */
+    public function qtype(): string {
+        return 'dblab';
+    }
+}

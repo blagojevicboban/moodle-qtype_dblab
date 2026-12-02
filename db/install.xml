@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/dblab/db" VERSION="20261202" COMMENT="XMLDB file for Moodle question/type/dblab"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_dblab_options" COMMENT="Options for DBLab SQLite questions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="dataset" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="skola" SEQUENCE="false"/>
+        <FIELD NAME="customschemasql" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="startersql" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="gradingmode" TYPE="char" LENGTH="32" NOTNULL="true" DEFAULT="select_result" SEQUENCE="false"/>
+        <FIELD NAME="referencesql" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="hiddenseedsql" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="gradingconfig" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

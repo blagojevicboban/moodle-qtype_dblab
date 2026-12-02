@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to `qtype_dblab` are documented in this file.
+
+## [0.1.0] - 2026-12-02
+
+### Added
+- Auto-graded SQLite Moodle Quiz question type with embedded client-side DBLab sandbox (public config only; reference SQL and hidden seed data stay strictly server-side).
+- Isolated child-process `PDO_SQLITE` server verifier (`proc_open` with hard 2 s timeout, 64 MB memory limit, `:memory:` DB, `foreign_keys = ON`, `trusted_schema = OFF`).
+- PHP SQL tokenizer blocking `ATTACH`, `DETACH`, `VACUUM INTO`, `load_extension` and disallowed `PRAGMA` statements, plus token-level `requiredClauses` and `forbiddenKeywords` checks.
+- Four grading modes: `select_result` (with anti-hardcode `hiddenseedsql`), `dml_state`, `ddl_schema` and `sql_constraints`.
+- Admin environment status panel (`pdo_sqlite`, PHP SQLite version vs. bundled `sql.js` 3.54.1, `proc_open`), Moodle 2 Backup & Restore, PHPUnit tests and `en`/`sr_lt`/`sr_cr` translations.
