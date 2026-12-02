@@ -150,13 +150,13 @@ class verifier {
             return ['match' => false, 'reason' => 'row_count_mismatch'];
         }
 
-        $normrow = function(array $row): array {
+        $normrow = function (array $row): array {
             return array_map(fn($v) => $v === null ? null : (is_numeric($v) ? (float) $v : trim((string) $v)), $row);
         };
         $expnorm = array_map($normrow, $exprows);
         $actnorm = array_map($normrow, $actrows);
 
-        $roweq = function(array $a, array $b) use ($tol): bool {
+        $roweq = function (array $a, array $b) use ($tol): bool {
             if (count($a) !== count($b)) {
                 return false;
             }
@@ -275,11 +275,21 @@ class verifier {
             $hidref = self::run_worker(['seedSql' => $hidseed, 'sql' => $ref]);
             $hidstu = self::run_worker(['seedSql' => $hidseed, 'sql' => $studentsql]);
             if (empty($hidstu['ok'])) {
-                return ['fraction' => 0.5, 'passed' => false, 'message' => $hidstu['error'] ?? 'hidden_error', 'details' => ['public' => true, 'hidden' => false]];
+                return [
+                    'fraction' => 0.5,
+                    'passed' => false,
+                    'message' => $hidstu['error'] ?? 'hidden_error',
+                    'details' => ['public' => true, 'hidden' => false],
+                ];
             }
             $hidcmp = self::compare_results($hidref['result'], $hidstu['result'], $opts);
             if (!$hidcmp['match']) {
-                return ['fraction' => 0.5, 'passed' => false, 'message' => 'hidden_' . $hidcmp['reason'], 'details' => ['public' => true, 'hidden' => false]];
+                return [
+                    'fraction' => 0.5,
+                    'passed' => false,
+                    'message' => 'hidden_' . $hidcmp['reason'],
+                    'details' => ['public' => true, 'hidden' => false],
+                ];
             }
         }
 

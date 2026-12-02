@@ -64,7 +64,7 @@ class sqltokens {
                 $i = ($end === false) ? $len : $end + 2;
                 continue;
             }
-            if ($ch === "'" || $ch === '"' || $ch === '`') {
+            if ($ch === "'" || $ch === '"' || $ch === chr(96)) {
                 $quote = $ch;
                 $start = $i++;
                 while ($i < $len) {
@@ -208,7 +208,7 @@ class sqltokens {
                 $i = ($end === false) ? $len : $end + 2;
                 continue;
             }
-            if ($ch === "'" || $ch === '"' || $ch === '`') {
+            if ($ch === "'" || $ch === '"' || $ch === chr(96)) {
                 $q = $ch;
                 $i++;
                 while ($i < $len) {

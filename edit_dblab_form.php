@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Form definition for creating and editing DBLab questions.
  *
@@ -53,7 +51,12 @@ class qtype_dblab_edit_form extends question_edit_form {
         $mform->addElement('select', 'dataset', get_string('dataset', 'qtype_dblab'), $datasets);
         $mform->setDefault('dataset', 'skola');
 
-        $mform->addElement('textarea', 'customschemasql', get_string('customschemasql', 'qtype_dblab'), ['rows' => 5, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'customschemasql',
+            get_string('customschemasql', 'qtype_dblab'),
+            ['rows' => 5, 'cols' => 60]
+        );
         $mform->setType('customschemasql', PARAM_RAW);
 
         $mform->addElement('textarea', 'startersql', get_string('startersql', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);

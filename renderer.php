@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Generates HTML output for DBLab SQLite questions using filter_dblab sandbox (public config only).
  *
@@ -101,7 +99,8 @@ class qtype_dblab_renderer extends qtype_renderer {
         if (trim($question->referencesql) === '') {
             return '';
         }
-        return html_writer::tag('div',
+        return html_writer::tag(
+            'div',
             get_string('correctansweris', 'qtype_dblab')
             . html_writer::tag('pre', s($question->referencesql), ['class' => 'mt-1 p-2 border rounded bg-light']),
             ['class' => 'rightanswer']

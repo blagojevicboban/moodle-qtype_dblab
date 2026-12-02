@@ -54,7 +54,8 @@ final class verifier_test extends \advanced_testcase {
             'dataset' => 'skola',
             'gradingmode' => 'select_result',
             'referencesql' => 'SELECT ime, prosek FROM ucenici WHERE prosek > 4.90 ORDER BY prosek DESC;',
-            'hiddenseedsql' => "INSERT INTO ucenici (id, ime, prezime, godiste, prosek, odeljenje_id) VALUES (99, 'Test', 'X', 2009, 4.99, 1);",
+            'hiddenseedsql' => "INSERT INTO ucenici (id, ime, prezime, godiste, prosek, odeljenje_id) "
+                . "VALUES (99, 'Test', 'X', 2009, 4.99, 1);",
             'gradingconfig' => '{"strictRowOrder": true}',
         ];
         $good = verifier::grade($cfg, 'SELECT ime, prosek FROM ucenici WHERE prosek > 4.9 ORDER BY prosek DESC;');
