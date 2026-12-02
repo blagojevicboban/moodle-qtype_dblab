@@ -2,6 +2,11 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.0.0] - 2026-12-02
+
+### Added
+- Stable 1.0.0 release with visual Test Builder, color-coded review row diff, SQLite version warning and Backup/Restore PHPUnit test.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
