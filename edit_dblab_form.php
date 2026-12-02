@@ -36,12 +36,22 @@ class qtype_dblab_edit_form extends question_edit_form {
      * @param MoodleQuickForm $mform
      */
     protected function definition_inner($mform): void {
+        global $PAGE;
+
         $env = \qtype_dblab\local\verifier::check_environment();
         if (!$env['available']) {
             $mform->addElement('static', 'envwarn', '', html_writer::div(
                 get_string('gradingunavailable', 'qtype_dblab'),
                 'alert alert-warning'
             ));
+        } else {
+            $phpsqlite = (new \PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn();
+            if (version_compare((string) $phpsqlite, '3.39.0', '<')) {
+                $mform->addElement('static', 'verwarn', '', html_writer::div(
+                    get_string('sqliteversionwarn', 'qtype_dblab', $phpsqlite),
+                    'alert alert-info'
+                ));
+            }
         }
 
         $datasets = [];
@@ -75,6 +85,14 @@ class qtype_dblab_edit_form extends question_edit_form {
 
         $mform->addElement('textarea', 'hiddenseedsql', get_string('hiddenseedsql', 'qtype_dblab'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('hiddenseedsql', PARAM_RAW);
+
+        $mform->addElement(
+            'static',
+            'testbuilder',
+            get_string('testbuilder', 'qtype_dblab'),
+            html_writer::div('', '', ['id' => 'dblab-test-builder-host'])
+        );
+        $PAGE->requires->js_call_amd('qtype_dblab/edit', 'init', ['dblab-test-builder-host', 'id_gradingconfig']);
 
         $mform->addElement('textarea', 'gradingconfig', get_string('gradingconfig', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('gradingconfig', PARAM_RAW);

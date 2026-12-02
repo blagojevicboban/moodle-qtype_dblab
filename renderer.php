@@ -89,6 +89,101 @@ class qtype_dblab_renderer extends qtype_renderer {
     }
 
     /**
+     * Render server-verified feedback and a color-coded row diff table during quiz review.
+     *
+     * @param question_attempt $qa
+     * @return string
+     */
+    public function specific_feedback(question_attempt $qa): string {
+        $sql = trim((string) $qa->get_last_qt_var('answer', ''));
+        if ($sql === '') {
+            return '';
+        }
+        $question = $qa->get_question();
+        $res = \qtype_dblab\local\verifier::grade([
+            'dataset' => $question->dataset,
+            'customschemasql' => $question->customschemasql,
+            'gradingmode' => $question->gradingmode,
+            'referencesql' => $question->referencesql,
+            'hiddenseedsql' => $question->hiddenseedsql,
+            'gradingconfig' => $question->gradingconfig,
+        ], $sql);
+
+        if (!empty($res['passed'])) {
+            return html_writer::div(get_string('feedback_passed', 'qtype_dblab'), 'alert alert-success py-1 px-2 small mt-2');
+        }
+
+        $msg = (string) ($res['message'] ?? '');
+        $out = html_writer::div(
+            get_string('feedback_failed', 'qtype_dblab', s($msg)),
+            'alert alert-danger py-1 px-2 small mt-2'
+        );
+
+        if (!empty($res['details']['expected']) && !empty($res['details']['actual'])) {
+            $out .= self::render_diff_table($res['details']['expected'], $res['details']['actual']);
+        }
+        return $out;
+    }
+
+    /**
+     * Render an HTML diff table comparing expected and actual SQLite result rows.
+     *
+     * @param array $expected {columns: string[], rows: array[]}
+     * @param array $actual {columns: string[], rows: array[]}
+     * @return string
+     */
+    private static function render_diff_table(array $expected, array $actual): string {
+        $cols = $expected['columns'] ?? [];
+        $headcells = html_writer::tag('th', get_string('diffstatus', 'filter_dblab'));
+        foreach ($cols as $c) {
+            $headcells .= html_writer::tag('th', s($c));
+        }
+        $thead = html_writer::tag('thead', html_writer::tag('tr', $headcells));
+
+        $keyof = function (array $row): string {
+            return json_encode(array_map(fn($v) => $v === null ? null : trim((string) $v), $row));
+        };
+        $expmap = [];
+        foreach (($expected['rows'] ?? []) as $r) {
+            $k = $keyof($r);
+            $expmap[$k] = ($expmap[$k] ?? 0) + 1;
+        }
+
+        $rowshtml = '';
+        $makerow = function (string $badge, string $cls, array $row): string {
+            $cells = html_writer::tag('td', $badge, ['class' => 'fw-bold text-center']);
+            foreach ($row as $cell) {
+                $cells .= html_writer::tag('td', $cell === null ? 'NULL' : s((string) $cell));
+            }
+            return html_writer::tag('tr', $cells, ['class' => $cls]);
+        };
+
+        foreach (($actual['rows'] ?? []) as $r) {
+            $k = $keyof($r);
+            if (($expmap[$k] ?? 0) > 0) {
+                $expmap[$k]--;
+                $rowshtml .= $makerow('=', 'table-success', $r);
+            } else {
+                $rowshtml .= $makerow('+', 'table-warning', $r);
+            }
+        }
+        foreach (($expected['rows'] ?? []) as $r) {
+            $k = $keyof($r);
+            if (($expmap[$k] ?? 0) > 0) {
+                $expmap[$k]--;
+                $rowshtml .= $makerow('-', 'table-danger', $r);
+            }
+        }
+
+        $table = html_writer::tag(
+            'table',
+            $thead . html_writer::tag('tbody', $rowshtml),
+            ['class' => 'table table-sm table-bordered small mb-0']
+        );
+        return html_writer::div($table, 'table-responsive mt-2');
+    }
+
+    /**
      * Render the correct response when allowed by quiz review options.
      *
      * @param question_attempt $qa

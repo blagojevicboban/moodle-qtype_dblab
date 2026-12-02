@@ -267,7 +267,16 @@ class verifier {
         }
         $pubcmp = self::compare_results($pubref['result'], $pubstu['result'], $opts);
         if (!$pubcmp['match']) {
-            return ['fraction' => 0.0, 'passed' => false, 'message' => $pubcmp['reason'], 'details' => ['public' => false]];
+            return [
+                'fraction' => 0.0,
+                'passed' => false,
+                'message' => $pubcmp['reason'],
+                'details' => [
+                    'public' => false,
+                    'expected' => $pubref['result'],
+                    'actual' => $pubstu['result'],
+                ],
+            ];
         }
 
         if ($hidden !== '') {
