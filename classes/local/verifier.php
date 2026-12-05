@@ -319,8 +319,9 @@ class verifier {
         if (empty($vqs)) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'missing_verification_queries', 'details' => []];
         }
-        $refrun = self::run_worker(['seedSql' => $seed, 'sql' => $refsql, 'verifyQueries' => $vqs]);
-        $sturun = self::run_worker(['seedSql' => $seed, 'sql' => $studentsql, 'verifyQueries' => $vqs]);
+        $job = ['seedSql' => $seed, 'verifyQueries' => $vqs, 'actionSql' => (string) ($opts['actionSql'] ?? '')];
+        $refrun = self::run_worker($job + ['sql' => $refsql]);
+        $sturun = self::run_worker($job + ['sql' => $studentsql]);
         if (empty($sturun['ok'])) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => $sturun['error'] ?? 'sql_error', 'details' => []];
         }
@@ -342,11 +343,11 @@ class verifier {
     }
 
     /**
-     * Grade a DDL question (CREATE TABLE / ALTER TABLE) using PRAGMA introspection.
+     * Grade a DDL question (tables, indexes, views and triggers) by introspecting the resulting schema.
      *
      * @param string $seed
      * @param string $studentsql
-     * @param array $opts {expectedTables: array}
+     * @param array $opts {expectedTables: array, expectedViews: array, expectedTriggers: array}
      * @return array
      */
     private static function grade_ddl(string $seed, string $studentsql, array $opts): array {
@@ -356,7 +357,9 @@ class verifier {
         }
         $schema = $run['schema'] ?? [];
         $expected = is_array($opts['expectedTables'] ?? null) ? $opts['expectedTables'] : [];
-        if (empty($expected)) {
+        $expviews = is_array($opts['expectedViews'] ?? null) ? $opts['expectedViews'] : [];
+        $exptriggers = is_array($opts['expectedTriggers'] ?? null) ? $opts['expectedTriggers'] : [];
+        if (empty($expected) && empty($expviews) && empty($exptriggers)) {
             return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => []];
         }
         $checks = 0;
@@ -401,6 +404,32 @@ class verifier {
                     $passed++;
                 }
             }
+            foreach (($spec['indexes'] ?? []) as $indexspec) {
+                $checks++;
+                if (self::has_index($schema[$tkey]['indexes'] ?? [], (array) $indexspec)) {
+                    $passed++;
+                }
+            }
+        }
+        foreach ($expviews as $spec) {
+            $checks++;
+            $vkey = strtolower((string) ($spec['name'] ?? ''));
+            if (!isset($run['views'][$vkey])) {
+                continue;
+            }
+            $passed++;
+            foreach (($spec['columns'] ?? []) as $column) {
+                $checks++;
+                if (in_array(strtolower((string) $column), $run['views'][$vkey], true)) {
+                    $passed++;
+                }
+            }
+        }
+        foreach ($exptriggers as $spec) {
+            $checks++;
+            if (self::has_trigger($run['triggers'] ?? [], (array) $spec)) {
+                $passed++;
+            }
         }
         $fraction = $checks > 0 ? round($passed / $checks, 4) : 1.0;
         return [
@@ -409,5 +438,41 @@ class verifier {
             'message' => $passed === $checks ? 'ok' : "ddl_passed:{$passed}/{$checks}",
             'details' => ['passed' => $passed, 'total' => $checks],
         ];
+    }
+
+    /**
+     * Whether one of the indexes of a table covers exactly the wanted columns, in their order.
+     *
+     * @param array $indexes Indexes reported by the worker
+     * @param array $spec {columns: string[], unique?: bool}
+     * @return bool
+     */
+    private static function has_index(array $indexes, array $spec): bool {
+        $wanted = array_map(fn($c) => strtolower((string) $c), array_values((array) ($spec['columns'] ?? [])));
+        foreach ($indexes as $index) {
+            if ($index['columns'] === $wanted && (empty($spec['unique']) || !empty($index['unique']))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether some trigger matches every property given in the specification.
+     *
+     * @param array $triggers Triggers reported by the worker
+     * @param array $spec {name?: string, table?: string, timing?: string, event?: string}
+     * @return bool
+     */
+    private static function has_trigger(array $triggers, array $spec): bool {
+        foreach ($triggers as $trigger) {
+            foreach (['name', 'table', 'timing', 'event'] as $key) {
+                if (isset($spec[$key]) && strcasecmp((string) $spec[$key], $trigger[$key]) !== 0) {
+                    continue 2;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 }

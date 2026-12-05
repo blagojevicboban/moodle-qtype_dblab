@@ -48,6 +48,7 @@ $maxrows = max(1, min(2000, (int) ($job['maxRows'] ?? 500)));
 $seed = (string) ($job['seedSql'] ?? '');
 $sql = (string) ($job['sql'] ?? '');
 $verifyqueries = is_array($job['verifyQueries'] ?? null) ? $job['verifyQueries'] : [];
+$actionsql = (string) ($job['actionSql'] ?? '');
 $introspect = !empty($job['introspect']);
 
 try {
@@ -91,12 +92,23 @@ try {
     };
 
     $result = $runstatements($sql);
+
+    // The teacher's actions set off triggers. One which the database refuses is a result too, so it is not an error.
+    foreach (\qtype_dblab\local\sqltokens::split_statements($actionsql) as $action) {
+        try {
+            $runstatements($action);
+        } catch (PDOException $e) {
+            continue;
+        }
+    }
     $verifyresults = [];
     foreach ($verifyqueries as $vq) {
         $verifyresults[] = $runstatements((string) $vq);
     }
 
     $schema = null;
+    $views = null;
+    $triggers = null;
     if ($introspect) {
         $tables = [];
         $st = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
@@ -104,13 +116,53 @@ try {
             $safe = str_replace('"', '""', (string) $tname);
             $cols = $pdo->query('PRAGMA table_info("' . $safe . '")')->fetchAll(PDO::FETCH_ASSOC);
             $fks = $pdo->query('PRAGMA foreign_key_list("' . $safe . '")')->fetchAll(PDO::FETCH_ASSOC);
+            $indexes = [];
+            foreach ($pdo->query('PRAGMA index_list("' . $safe . '")')->fetchAll(PDO::FETCH_ASSOC) as $index) {
+                $iname = str_replace('"', '""', (string) $index['name']);
+                $parts = $pdo->query('PRAGMA index_info("' . $iname . '")')->fetchAll(PDO::FETCH_ASSOC);
+                $indexes[] = [
+                    'unique' => !empty($index['unique']),
+                    'columns' => array_map(fn($p) => strtolower((string) $p['name']), $parts),
+                ];
+            }
             $tables[strtolower((string) $tname)] = [
                 'name' => (string) $tname,
                 'columns' => $cols,
                 'foreignKeys' => $fks,
+                'indexes' => $indexes,
             ];
         }
         $schema = $tables;
+
+        $views = [];
+        $st = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'view'");
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $vname) {
+            $safe = str_replace('"', '""', (string) $vname);
+            try {
+                $cols = $pdo->query('PRAGMA table_info("' . $safe . '")')->fetchAll(PDO::FETCH_ASSOC);
+            } catch (PDOException $e) {
+                // A view over a dropped table has no columns.
+                $cols = [];
+            }
+            $views[strtolower((string) $vname)] = array_map(fn($c) => strtolower((string) $c['name']), $cols);
+        }
+
+        $triggers = [];
+        $st = $pdo->query("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'");
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            // Timing and event are the words in front of ON.
+            $words = array_column(\qtype_dblab\local\sqltokens::tokenize((string) $row['sql']), 'upper');
+            $on = array_search('ON', $words, true);
+            $head = array_slice($words, 0, $on === false ? 0 : $on);
+            $timing = in_array('INSTEAD', $head, true) ? 'INSTEAD OF' : (in_array('AFTER', $head, true) ? 'AFTER' : 'BEFORE');
+            $event = array_values(array_intersect($head, ['INSERT', 'UPDATE', 'DELETE']));
+            $triggers[] = [
+                'name' => strtolower((string) $row['name']),
+                'table' => strtolower((string) $row['tbl_name']),
+                'timing' => $timing,
+                'event' => $event[0] ?? '',
+            ];
+        }
     }
 
     echo json_encode([
@@ -118,6 +170,8 @@ try {
         'result' => $result,
         'verifyResults' => $verifyresults,
         'schema' => $schema,
+        'views' => $views,
+        'triggers' => $triggers,
     ]);
 } catch (Throwable $e) {
     echo json_encode(['ok' => false, 'error' => $e->getMessage()]);

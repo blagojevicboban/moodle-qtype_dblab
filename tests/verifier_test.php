@@ -79,4 +79,57 @@ final class verifier_test extends \advanced_testcase {
         $this->assertFalse($res['ok']);
         $this->assertTrue(!empty($res['timeout']));
     }
+
+    /**
+     * Verify that a trigger body is not cut at its semicolons and that actions set the trigger off.
+     */
+    public function test_trigger_state_after_actions(): void {
+        $this->require_sqlite();
+        $ref = "CREATE TRIGGER stock BEFORE INSERT ON stavke "
+            . "WHEN NEW.kolicina > (SELECT zaliha FROM proizvodi WHERE id = NEW.proizvod_id) "
+            . "BEGIN SELECT RAISE(ABORT, 'no stock'); END;";
+        $insert = 'INSERT INTO stavke (porudzbina_id, proizvod_id, kolicina, cena_po_komadu) VALUES ';
+        $cfg = [
+            'dataset' => 'prodavnica',
+            'gradingmode' => 'dml_state',
+            'referencesql' => $ref,
+            'gradingconfig' => json_encode([
+                // The first action must be refused, the second one must pass.
+                'actionSql' => $insert . '(4, 1, 100, 1); ' . $insert . '(4, 1, 2, 1);',
+                'verificationQueries' => ['SELECT proizvod_id, kolicina FROM stavke ORDER BY id'],
+            ]),
+        ];
+        $good = verifier::grade($cfg, "-- Mine.\ncreate temp trigger t before insert on stavke\n"
+            . "when new.kolicina > (select zaliha from proizvodi where id = new.proizvod_id)\n"
+            . "begin\n  select case when 1 then raise(abort, 'x') end;\nend;");
+        $this->assertTrue($good['passed'], $good['message']);
+        $missing = verifier::grade($cfg, 'SELECT 1;');
+        $this->assertFalse($missing['passed']);
+    }
+
+    /**
+     * Verify checks of indexes, views and triggers in the resulting schema.
+     */
+    public function test_schema_objects(): void {
+        $this->require_sqlite();
+        $cfg = [
+            'dataset' => 'skola',
+            'gradingmode' => 'ddl_schema',
+            'gradingconfig' => json_encode([
+                'expectedTables' => [['name' => 'ucenici', 'indexes' => [['columns' => ['prezime', 'ime']]]]],
+                'expectedViews' => [['name' => 'v_ucenici', 'columns' => ['ime', 'prosek']]],
+                'expectedTriggers' => [['table' => 'v_ucenici', 'timing' => 'INSTEAD OF', 'event' => 'UPDATE']],
+            ]),
+        ];
+        $good = verifier::grade($cfg, 'CREATE INDEX i ON ucenici (prezime, ime); '
+            . 'CREATE VIEW v_ucenici AS SELECT id, ime, prosek FROM ucenici; '
+            . 'CREATE TRIGGER t INSTEAD OF UPDATE OF prosek ON v_ucenici BEGIN '
+            . 'UPDATE ucenici SET prosek = NEW.prosek WHERE id = OLD.id; END');
+        $this->assertTrue($good['passed'], $good['message']);
+        $partial = verifier::grade($cfg, 'CREATE INDEX i ON ucenici (ime, prezime); '
+            . 'CREATE VIEW v_ucenici AS SELECT ime, prosek FROM ucenici;');
+        $this->assertFalse($partial['passed']);
+        // Table, view and both columns pass; index order and the missing trigger do not.
+        $this->assertSame('ddl_passed:4/6', $partial['message']);
+    }
 }
