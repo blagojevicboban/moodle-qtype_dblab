@@ -77,8 +77,11 @@ class qtype_dblab_edit_form extends question_edit_form {
             'dml_state' => get_string('mode_dml_state', 'qtype_dblab'),
             'ddl_schema' => get_string('mode_ddl_schema', 'qtype_dblab'),
             'sql_constraints' => get_string('mode_sql_constraints', 'qtype_dblab'),
+            'ra_result' => get_string('mode_ra_result', 'qtype_dblab'),
+            'normalization' => get_string('mode_normalization', 'qtype_dblab'),
         ];
         $mform->addElement('select', 'gradingmode', get_string('gradingmode', 'qtype_dblab'), $modes);
+        $mform->addElement('static', 'modehelp', '', get_string('modehelp', 'qtype_dblab'));
 
         $mform->addElement('textarea', 'referencesql', get_string('referencesql', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('referencesql', PARAM_RAW);
@@ -97,6 +100,27 @@ class qtype_dblab_edit_form extends question_edit_form {
         $mform->addElement('textarea', 'gradingconfig', get_string('gradingconfig', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('gradingconfig', PARAM_RAW);
         $mform->setDefault('gradingconfig', '{"strictRowOrder": false, "strictColumnNames": false, "floatTolerance": 0.01}');
+    }
+
+    /**
+     * A normalisation question needs a relation and dependencies which can be read.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array Errors by element name
+     */
+    public function validation($data, $files): array {
+        $errors = parent::validation($data, $files);
+        if (($data['gradingmode'] ?? '') === 'normalization') {
+            $opts = json_decode((string) ($data['gradingconfig'] ?? ''), true);
+            try {
+                $relation = \qtype_dblab\local\normalize::parse_relation((string) ($opts['relation'] ?? ''));
+                \qtype_dblab\local\normalize::parse_dependencies($relation['attributes'], (string) ($opts['fds'] ?? ''));
+            } catch (\InvalidArgumentException $e) {
+                $errors['gradingconfig'] = get_string('invalidnormalization', 'qtype_dblab');
+            }
+        }
+        return $errors;
     }
 
     /**

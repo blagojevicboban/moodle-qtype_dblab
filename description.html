@@ -22,7 +22,7 @@
 <li><strong>Zero-leak architecture:</strong> Reference SQL, hidden seed rows and grading rules stay strictly on the server; the browser receives only the public schema and starter query.</li>
 <li><strong>Isolated server verification:</strong> Executes student SQL in a child PHP CLI process with hard timeout and memory limits against an in-memory <code>PDO_SQLITE</code> database.</li>
 <li><strong>Anti-hardcoding:</strong> Runs <code>SELECT</code> answers against both public data and optional hidden seed rows.</li>
-<li><strong>Four grading modes:</strong> <code>SELECT</code> result comparison, DML resulting state, DDL schema introspection and token-level SQL construct constraints.</li>
+<li><strong>Six grading modes:</strong> <code>SELECT</code> result comparison, DML resulting state, DDL schema introspection, token-level SQL construct constraints, relational algebra and normalization.</li>
 <li><strong>Full Backup &amp; Restore:</strong> Preserves all question options, hidden seeds and grading settings across course backups.</li>
 </ul>
 

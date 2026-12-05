@@ -18,6 +18,22 @@ Extra keys of the grading options (JSON):
 - `dml_state`: `actionSql`, statements run after the answer and after the reference solution, before the verification
   queries. Use them to set off the student's triggers. An action which the database refuses does not fail the run.
 
+## Relational algebra and normalization
+
+- `ra_result`: the answer is an expression of relational algebra (syntax in the filter README). The reference solution
+  is an expression too, or an SQL query whose rows are taken as a set. Row order never counts; hidden seed rows work as
+  for `SELECT` questions.
+- `normalization`: no SQL is involved. The grading options hold the problem, and every asked part is a third (or half)
+  of the mark:
+
+  ```json
+  {"relation": "R(A, B, C, D)", "fds": "A -> B; B -> C", "ask": ["keys", "nf", "decomposition"]}
+  ```
+
+  `keys` are all candidate keys (`{A, D}`), `nf` the highest normal form, and `decomposition` any decomposition which
+  keeps every attribute, joins without loss, preserves the dependencies and has all parts in 3NF. Without `ask` all
+  three are asked. Only the relation and the dependencies are sent to the browser.
+
 ## Requirements
 
 - Moodle 4.5 to 5.3, PHP 8.2+
