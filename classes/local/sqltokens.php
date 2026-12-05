@@ -224,7 +224,7 @@ class sqltokens {
                 }
                 continue;
             }
-            if ($ch === ';') {
+            if ($ch === ';' && !self::inside_trigger(substr($sql, $start, $i - $start))) {
                 $part = trim(substr($sql, $start, $i - $start));
                 if ($part !== '') {
                     $stmts[] = $part;
@@ -238,5 +238,28 @@ class sqltokens {
             $stmts[] = $tail;
         }
         return $stmts;
+    }
+
+    /**
+     * Whether a semicolon after this text still belongs to the body of a CREATE TRIGGER statement.
+     *
+     * Like sqlite3_complete(), the statement ends only at an END which directly follows a semicolon.
+     *
+     * @param string $statement Text of the statement up to the semicolon
+     * @return bool
+     */
+    private static function inside_trigger(string $statement): bool {
+        $tokens = self::tokenize($statement);
+        $words = array_column(array_slice($tokens, 0, 3), 'upper');
+        if (($words[0] ?? '') !== 'CREATE') {
+            return false;
+        }
+        $second = $words[1] ?? '';
+        $temporary = in_array($second, ['TEMP', 'TEMPORARY'], true);
+        if (($temporary ? ($words[2] ?? '') : $second) !== 'TRIGGER') {
+            return false;
+        }
+        $count = count($tokens);
+        return !($tokens[$count - 1]['upper'] === 'END' && ($tokens[$count - 2]['upper'] ?? '') === ';');
     }
 }

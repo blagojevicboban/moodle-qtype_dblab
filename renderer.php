@@ -57,6 +57,10 @@ class qtype_dblab_renderer extends qtype_renderer {
                 'showSchemaTree' => true,
                 'showErDiagram' => true,
                 'allowStepper' => false,
+                'allowPlan' => true,
+                // The answer is the SQL of one script, so other sessions and restored files would mislead.
+                'allowSessions' => false,
+                'allowBackup' => false,
                 'maxRows' => 200,
             ],
         ];
