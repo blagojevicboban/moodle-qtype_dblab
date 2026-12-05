@@ -43,7 +43,7 @@ class qtype_dblab_question extends question_graded_automatically {
     /** @var string Starter SQL shown to students. */
     public string $startersql = '';
 
-    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints). */
+    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints, ra_result, normalization). */
     public string $gradingmode = 'select_result';
 
     /** @var string Reference SQL (server-only). */
@@ -56,12 +56,51 @@ class qtype_dblab_question extends question_graded_automatically {
     public string $gradingconfig = '{}';
 
     /**
+     * The grading options of the question.
+     *
+     * @return array
+     */
+    public function grading_options(): array {
+        $opts = json_decode($this->gradingconfig, true);
+        return is_array($opts) ? $opts : [];
+    }
+
+    /**
+     * Names of the answer fields: one editor, or the parts of a normalisation question.
+     *
+     * @return string[]
+     */
+    public function answer_fields(): array {
+        if ($this->gradingmode !== 'normalization') {
+            return ['answer'];
+        }
+        return \qtype_dblab\local\verifier::asked_parts($this->grading_options());
+    }
+
+    /**
+     * The response as the single text which the verifier grades.
+     *
+     * @param array $response
+     * @return string Empty when nothing was answered
+     */
+    public function answer_text(array $response): string {
+        $values = [];
+        foreach ($this->answer_fields() as $field) {
+            $values[$field] = trim((string) ($response[$field] ?? ''));
+        }
+        if (implode('', $values) === '') {
+            return '';
+        }
+        return $this->gradingmode === 'normalization' ? json_encode($values) : $values['answer'];
+    }
+
+    /**
      * Expected form data fields.
      *
      * @return array
      */
     public function get_expected_data(): array {
-        return ['answer' => PARAM_RAW];
+        return array_fill_keys($this->answer_fields(), PARAM_RAW);
     }
 
     /**
@@ -71,7 +110,16 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return string|null
      */
     public function summarise_response(array $response): ?string {
-        return isset($response['answer']) ? trim((string) $response['answer']) : null;
+        if ($this->gradingmode !== 'normalization') {
+            return isset($response['answer']) ? trim((string) $response['answer']) : null;
+        }
+        $lines = [];
+        foreach ($this->answer_fields() as $field) {
+            if (trim((string) ($response[$field] ?? '')) !== '') {
+                $lines[] = $field . ': ' . trim((string) $response[$field]);
+            }
+        }
+        return $lines ? implode(' | ', $lines) : null;
     }
 
     /**
@@ -81,7 +129,22 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_complete_response(array $response): bool {
-        return !empty(trim((string) ($response['answer'] ?? '')));
+        foreach ($this->answer_fields() as $field) {
+            if (trim((string) ($response[$field] ?? '')) === '') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether there is something to grade: a normalisation answer may be partial.
+     *
+     * @param array $response
+     * @return bool
+     */
+    public function is_gradable_response(array $response): bool {
+        return $this->answer_text($response) !== '';
     }
 
     /**
@@ -91,7 +154,11 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return string
      */
     public function get_validation_error(array $response): string {
-        return $this->is_complete_response($response) ? '' : get_string('pleaseenterananswer', 'qtype_dblab');
+        if ($this->is_complete_response($response)) {
+            return '';
+        }
+        $key = $this->gradingmode === 'normalization' ? 'pleaseanswerall' : 'pleaseenterananswer';
+        return get_string($key, 'qtype_dblab');
     }
 
     /**
@@ -102,7 +169,12 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_same_response(array $prevresponse, array $newresponse): bool {
-        return question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, 'answer');
+        foreach ($this->answer_fields() as $field) {
+            if (!question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, $field)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -111,17 +183,41 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return array
      */
     public function get_correct_response(): array {
-        return ['answer' => $this->referencesql];
+        if ($this->gradingmode !== 'normalization') {
+            return ['answer' => $this->referencesql];
+        }
+        $opts = $this->grading_options();
+        try {
+            $relation = \qtype_dblab\local\normalize::parse_relation((string) ($opts['relation'] ?? ''));
+            $attributes = $relation['attributes'];
+            $dependencies = \qtype_dblab\local\normalize::parse_dependencies($attributes, (string) ($opts['fds'] ?? ''));
+        } catch (\InvalidArgumentException $e) {
+            return [];
+        }
+        $all = (1 << count($attributes)) - 1;
+        $set = fn($mask) => \qtype_dblab\local\normalize::set_text($attributes, $mask);
+        $keys = \qtype_dblab\local\normalize::candidate_keys($all, $dependencies);
+        $parts = \qtype_dblab\local\normalize::decompose($all, $dependencies);
+        $correct = [
+            'keys' => implode('; ', array_map(fn($key) => '{' . $set($key) . '}', $keys)),
+            'nf' => \qtype_dblab\local\normalize::normal_form($all, $dependencies),
+            'decomposition' => implode('; ', array_map(
+                fn($part, $i) => 'R' . ($i + 1) . '(' . $set($part) . ')',
+                $parts,
+                array_keys($parts)
+            )),
+        ];
+        return array_intersect_key($correct, array_flip($this->answer_fields()));
     }
 
     /**
-     * Grade a student SQL response on the server via the isolated SQLite verifier.
+     * Grade a response on the server.
      *
      * @param array $response
      * @return array{0: float, 1: question_state}
      */
     public function grade_response(array $response): array {
-        $sql = trim((string) ($response['answer'] ?? ''));
+        $sql = $this->answer_text($response);
         if ($sql === '') {
             return [0.0, question_state::$gradedwrong];
         }

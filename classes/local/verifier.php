@@ -210,19 +210,28 @@ class verifier {
      * @return array{fraction: float, passed: bool, message: string, details: array}
      */
     public static function grade(array $questioncfg, string $studentsql): array {
+        $opts = json_decode((string) ($questioncfg['gradingconfig'] ?? '{}'), true);
+        if (!is_array($opts)) {
+            $opts = [];
+        }
+        $mode = (string) ($questioncfg['gradingmode'] ?? 'select_result');
+        // Normalisation is computed in PHP, so it needs neither SQLite nor a worker process.
+        if ($mode === 'normalization') {
+            return self::grade_normalization($opts, $studentsql);
+        }
+
         $env = self::check_environment();
         if (!$env['available']) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:' . $env['reason'], 'details' => []];
+        }
+        if ($mode === 'ra_result') {
+            return self::grade_algebra($questioncfg, $studentsql, $opts);
         }
         $forbidden = self::validate_safety($studentsql);
         if ($forbidden !== null) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'forbidden_sql:' . $forbidden, 'details' => []];
         }
 
-        $opts = json_decode((string) ($questioncfg['gradingconfig'] ?? '{}'), true);
-        if (!is_array($opts)) {
-            $opts = [];
-        }
         $constraints = sqltokens::check_constraints(
             $studentsql,
             is_array($opts['requiredClauses'] ?? null) ? $opts['requiredClauses'] : [],
@@ -232,11 +241,7 @@ class verifier {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'constraints_failed', 'details' => $constraints];
         }
 
-        $base = trim((string) ($questioncfg['customschemasql'] ?? ''));
-        if ($base === '') {
-            $base = datasets::get_sql((string) ($questioncfg['dataset'] ?? 'skola'));
-        }
-        $mode = (string) ($questioncfg['gradingmode'] ?? 'select_result');
+        $base = self::base_sql($questioncfg);
         $ref = (string) ($questioncfg['referencesql'] ?? '');
         $hidden = trim((string) ($questioncfg['hiddenseedsql'] ?? ''));
 
@@ -257,6 +262,31 @@ class verifier {
         }
 
         // Default: select_result (+ optional anti-hardcode hidden seed pass).
+        return self::grade_select($base, $studentsql, $ref, $hidden, $opts);
+    }
+
+    /**
+     * The script which builds the database of a question.
+     *
+     * @param array $questioncfg {dataset, customschemasql}
+     * @return string
+     */
+    private static function base_sql(array $questioncfg): string {
+        $base = trim((string) ($questioncfg['customschemasql'] ?? ''));
+        return $base !== '' ? $base : datasets::get_sql((string) ($questioncfg['dataset'] ?? 'skola'));
+    }
+
+    /**
+     * Compare the results of two queries, on the public data and then also with the hidden rows.
+     *
+     * @param string $base
+     * @param string $studentsql
+     * @param string $ref
+     * @param string $hidden
+     * @param array $opts
+     * @return array
+     */
+    private static function grade_select(string $base, string $studentsql, string $ref, string $hidden, array $opts): array {
         $pubref = self::run_worker(['seedSql' => $base, 'sql' => $ref]);
         $pubstu = self::run_worker(['seedSql' => $base, 'sql' => $studentsql]);
         if (empty($pubstu['ok'])) {
@@ -303,6 +333,112 @@ class verifier {
         }
 
         return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => ['public' => true, 'hidden' => true]];
+    }
+
+    /**
+     * Grade a relational algebra expression by the result of its translation.
+     *
+     * The reference is an expression too, or an SQL query whose result is taken as a set.
+     *
+     * @param array $questioncfg
+     * @param string $answer Expression of the student
+     * @param array $opts
+     * @return array
+     */
+    private static function grade_algebra(array $questioncfg, string $answer, array $opts): array {
+        $base = self::base_sql($questioncfg);
+        $run = self::run_worker(['seedSql' => $base, 'sql' => '', 'introspect' => true]);
+        if (empty($run['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'reference_error', 'details' => []];
+        }
+        $schema = [];
+        foreach (($run['views'] ?? []) as $name => $columns) {
+            $schema[$name] = ['name' => (string) $name, 'columns' => $columns];
+        }
+        foreach (($run['schema'] ?? []) as $name => $table) {
+            $schema[$name] = ['name' => $table['name'], 'columns' => array_column($table['columns'], 'name')];
+        }
+        try {
+            $studentsql = relalg::to_sql($answer, $schema);
+        } catch (relalg_exception $e) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'ra_error:' . $e->getMessage(), 'details' => []];
+        }
+        $reference = (string) ($questioncfg['referencesql'] ?? '');
+        try {
+            if (preg_match('/^(\s|--[^\n]*\n)*(select|with)\b(?!\s*[\[{])/i', $reference)) {
+                // A comment after the last semicolon is not a statement.
+                $statements = array_filter(sqltokens::split_statements($reference), fn($s) => (bool) sqltokens::tokenize($s));
+                $reference = "SELECT DISTINCT * FROM (\n" . end($statements) . "\n)";
+            } else {
+                $reference = relalg::to_sql($reference, $schema);
+            }
+        } catch (relalg_exception $e) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'reference_error', 'details' => []];
+        }
+        // Relations have no order.
+        $opts['strictRowOrder'] = false;
+        $hidden = trim((string) ($questioncfg['hiddenseedsql'] ?? ''));
+        return self::grade_select($base, $studentsql, $reference, $hidden, $opts);
+    }
+
+    /**
+     * Grade candidate keys, normal form and decomposition of a relation.
+     *
+     * @param array $opts {relation: string, fds: string, ask?: string[]}
+     * @param string $answer JSON {keys, nf, decomposition}
+     * @return array
+     */
+    private static function grade_normalization(array $opts, string $answer): array {
+        try {
+            $relation = normalize::parse_relation((string) ($opts['relation'] ?? ''));
+            $attributes = $relation['attributes'];
+            $dependencies = normalize::parse_dependencies($attributes, (string) ($opts['fds'] ?? ''));
+        } catch (\InvalidArgumentException $e) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'reference_error', 'details' => []];
+        }
+        $given = json_decode($answer, true);
+        $given = is_array($given) ? $given : [];
+        $all = (1 << count($attributes)) - 1;
+        $parts = [];
+        foreach (self::asked_parts($opts) as $part) {
+            $text = trim((string) ($given[$part] ?? ''));
+            try {
+                if ($text === '') {
+                    $parts[$part] = false;
+                } else if ($part === 'keys') {
+                    $keys = normalize::candidate_keys($all, $dependencies);
+                    sort($keys);
+                    $parts[$part] = normalize::parse_keys($attributes, $text) === $keys;
+                } else if ($part === 'nf') {
+                    $parts[$part] = strtoupper($text) === normalize::normal_form($all, $dependencies);
+                } else {
+                    $decomposition = normalize::parse_decomposition($attributes, $text);
+                    $parts[$part] = normalize::is_good_decomposition(count($attributes), $decomposition, $dependencies);
+                }
+            } catch (\InvalidArgumentException $e) {
+                $parts[$part] = false;
+            }
+        }
+        $passed = count(array_filter($parts));
+        $total = count($parts);
+        return [
+            'fraction' => round($passed / $total, 4),
+            'passed' => $passed === $total,
+            'message' => $passed === $total ? 'ok' : "normalization_passed:{$passed}/{$total}",
+            'details' => ['parts' => $parts],
+        ];
+    }
+
+    /**
+     * The parts a normalisation question asks for: keys, nf and decomposition.
+     *
+     * @param array $opts {ask?: string[]}
+     * @return string[]
+     */
+    public static function asked_parts(array $opts): array {
+        $all = ['keys', 'nf', 'decomposition'];
+        $asked = array_values(array_intersect($all, is_array($opts['ask'] ?? null) ? $opts['ask'] : $all));
+        return $asked ?: $all;
     }
 
     /**

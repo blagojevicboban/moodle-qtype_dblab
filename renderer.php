@@ -41,6 +41,10 @@ class qtype_dblab_renderer extends qtype_renderer {
         global $CFG;
 
         $question = $qa->get_question();
+        if ($question->gradingmode === 'normalization') {
+            return $this->normalization_controls($qa, $options);
+        }
+        $algebra = $question->gradingmode === 'ra_result';
         $inputname = $qa->get_qt_field_name('answer');
         $inputid = $inputname . '_input';
         $hostid = $inputname . '_sandbox';
@@ -52,12 +56,15 @@ class qtype_dblab_renderer extends qtype_renderer {
             'dataset' => $question->dataset ?: 'skola',
             'customSchemaSql' => $question->customschemasql,
             'starterSql' => $current,
+            'language' => $algebra ? 'ra' : 'sql',
             'mode' => $options->readonly ? 'readonly' : 'sandbox',
             'ui' => [
                 'showSchemaTree' => true,
                 'showErDiagram' => true,
                 'allowStepper' => false,
                 'allowPlan' => true,
+                // The editor is the answer, in the language of the question. This also keeps SQL out of algebra questions.
+                'allowLanguages' => false,
                 // The answer is the SQL of one script, so other sessions and restored files would mislead.
                 'allowSessions' => false,
                 'allowBackup' => false,
@@ -93,17 +100,55 @@ class qtype_dblab_renderer extends qtype_renderer {
     }
 
     /**
+     * The relation, its dependencies and one field for every part of a normalisation question.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @return string
+     */
+    private function normalization_controls(question_attempt $qa, question_display_options $options): string {
+        $question = $qa->get_question();
+        $opts = $question->grading_options();
+        // Only the problem itself is shown, never the other grading options.
+        $problem = (string) ($opts['relation'] ?? '') . "\n"
+            . implode("\n", array_filter(array_map('trim', preg_split('/[;\n]/', (string) ($opts['fds'] ?? '')))));
+        $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
+        $out .= html_writer::tag('pre', s($problem), ['class' => 'qtype_dblab-problem p-2 border rounded bg-light']);
+        foreach ($question->answer_fields() as $field) {
+            $name = $qa->get_qt_field_name($field);
+            $value = (string) $qa->get_last_qt_var($field, '');
+            $label = html_writer::label(get_string('answer_' . $field, 'qtype_dblab'), $name, true, ['class' => 'fw-semibold']);
+            $attrs = ['id' => $name, 'name' => $name, 'class' => 'form-control font-monospace'];
+            if ($field === 'nf') {
+                $forms = ['1NF' => '1NF', '2NF' => '2NF', '3NF' => '3NF', 'BCNF' => 'BCNF'];
+                if ($options->readonly) {
+                    $attrs['disabled'] = 'disabled';
+                }
+                $attrs['class'] = 'form-select w-auto';
+                $input = html_writer::select($forms, $name, $value, ['' => 'choosedots'], $attrs);
+            } else {
+                if ($options->readonly) {
+                    $attrs['readonly'] = 'readonly';
+                }
+                $input = html_writer::empty_tag('input', $attrs + ['type' => 'text', 'value' => $value]);
+            }
+            $out .= html_writer::div($label . $input, 'mb-2');
+        }
+        return $out;
+    }
+
+    /**
      * Render server-verified feedback and a color-coded row diff table during quiz review.
      *
      * @param question_attempt $qa
      * @return string
      */
     public function specific_feedback(question_attempt $qa): string {
-        $sql = trim((string) $qa->get_last_qt_var('answer', ''));
+        $question = $qa->get_question();
+        $sql = $question->answer_text($qa->get_last_qt_data());
         if ($sql === '') {
             return '';
         }
-        $question = $qa->get_question();
         $res = \qtype_dblab\local\verifier::grade([
             'dataset' => $question->dataset,
             'customschemasql' => $question->customschemasql,
@@ -122,6 +167,11 @@ class qtype_dblab_renderer extends qtype_renderer {
             get_string('feedback_failed', 'qtype_dblab', s($msg)),
             'alert alert-danger py-1 px-2 small mt-2'
         );
+
+        foreach (($res['details']['parts'] ?? []) as $part => $correct) {
+            $badge = html_writer::span($correct ? '&#10003;' : '&#10007;', $correct ? 'text-success' : 'text-danger');
+            $out .= html_writer::div($badge . ' ' . get_string('answer_' . $part, 'qtype_dblab'), 'small');
+        }
 
         if (!empty($res['details']['expected']) && !empty($res['details']['actual'])) {
             $out .= self::render_diff_table($res['details']['expected'], $res['details']['actual']);
@@ -195,6 +245,13 @@ class qtype_dblab_renderer extends qtype_renderer {
      */
     public function correct_response(question_attempt $qa): string {
         $question = $qa->get_question();
+        if ($question->gradingmode === 'normalization') {
+            $lines = [];
+            foreach ($question->get_correct_response() as $field => $value) {
+                $lines[] = get_string('answer_' . $field, 'qtype_dblab') . ': ' . $value;
+            }
+            return html_writer::tag('pre', s(implode("\n", $lines)), ['class' => 'rightanswer p-2 border rounded bg-light']);
+        }
         if (trim($question->referencesql) === '') {
             return '';
         }
