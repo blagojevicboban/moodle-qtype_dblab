@@ -2,6 +2,15 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- Grading modes `ra_result` (relational algebra) and `normalization` (candidate keys, highest normal form, 3NF decomposition).
+- DML grading can run `actionSql`, and schema grading checks indexes, views and triggers.
+
+### Fixed
+- `CREATE TRIGGER` was cut at its first semicolon.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
