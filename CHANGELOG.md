@@ -2,6 +2,12 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- Grading modes `routine_result` (functions and procedures), `grants_state` (privileges) on the CodeLab runner, and `er_model` (conceptual ER model, compared in PHP with synonyms and partial credit).
+- Example question banks for Baze podataka II and III in `examples/`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
