@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP2/Upiti/Osnovni</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 01 - kolone</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite ime i prezime svih učenika.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT ime, prezime FROM ucenici</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 02 - WHERE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite učenike sa prosekom većim od 4.5.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM ucenici WHERE prosek &gt; 4.5</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 03 - ORDER BY</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite imena i proseke učenika od najboljeg ka najlošijem.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT ime, prosek FROM ucenici ORDER BY prosek DESC</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"strictRowOrder": true}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 04 - LIKE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite učenike čije prezime počinje slovom M.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM ucenici WHERE prezime LIKE 'M%'</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 05 - BETWEEN</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite učenike rođene od 2005. do 2007. godine (uključivo).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM ucenici WHERE godiste BETWEEN 2005 AND 2007</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 06 - DISTINCT</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite sve različite smerove.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT DISTINCT smer FROM odeljenja</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/BP2/Upiti/Spajanja</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>JOIN 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite ime i prezime učenika i naziv njegovog odeljenja.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT u.ime, u.prezime, o.naziv FROM ucenici u JOIN odeljenja o ON o.id = u.odeljenje_id</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>JOIN 02</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite ime učenika, naziv predmeta i ocenu za svaku ocenu.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT u.ime, p.naziv, oc.ocena FROM ocene oc JOIN ucenici u ON u.id = oc.ucenik_id JOIN predmeti p ON p.id = oc.predmet_id</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>LEFT JOIN 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite sva odeljenja i broj učenika u njima, uključujući odeljenja bez učenika.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT o.naziv, COUNT(u.id) AS broj FROM odeljenja o LEFT JOIN ucenici u ON u.odeljenje_id = o.id GROUP BY o.id, o.naziv</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/BP2/Upiti/Grupisanje</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>GROUP BY 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite broj učenika po odeljenju (id odeljenja i broj).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT odeljenje_id, COUNT(*) AS broj FROM ucenici GROUP BY odeljenje_id</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>GROUP BY 02</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite prosečnu ocenu po predmetu (naziv predmeta i prosek).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT p.naziv, AVG(oc.ocena) AS prosek FROM ocene oc JOIN predmeti p ON p.id = oc.predmet_id GROUP BY p.id, p.naziv</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>HAVING 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite odeljenja (id) koja imaju više od 5 učenika.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT odeljenje_id FROM ucenici GROUP BY odeljenje_id HAVING COUNT(*) &gt; 5</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/BP2/Upiti/Podupiti</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Podupit 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite učenike čiji je prosek veći od proseka svih učenika.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM ucenici WHERE prosek &gt; (SELECT AVG(prosek) FROM ucenici)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Podupit 02</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite učenike koji imaju bar jednu ocenu 5.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM ucenici WHERE id IN (SELECT ucenik_id FROM ocene WHERE ocena = 5)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Podupit 03</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Prikažite predmete iz kojih nijedan učenik nema ocenu.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM predmeti p WHERE NOT EXISTS (SELECT 1 FROM ocene o WHERE o.predmet_id = p.id)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+</quiz>

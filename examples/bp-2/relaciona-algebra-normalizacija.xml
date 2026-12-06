@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP2/Relaciona algebra</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>RA 01 - selekcija</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Izrazom relacione algebre izdvojite učenike sa prosekom većim od 4.5.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>σ[prosek &gt; 4.5](ucenici)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>RA 02 - projekcija</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Izrazom relacione algebre izdvojite imena i prezimena učenika.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>π[ime, prezime](ucenici)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>RA 03 - spajanje</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Izrazom relacione algebre spojite učenike i njihova odeljenja i prikažite ime i naziv odeljenja.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>π[ime, naziv](ucenici ⋈[ucenici.odeljenje_id = odeljenja.id] odeljenja)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/BP2/Normalizacija</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>NF 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Odredite ključeve i normalnu formu relacije.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>normalization</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"relation": "R(A, B, C)", "fds": "A -&gt; B; B -&gt; C", "ask": ["keys", "nf"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NF 02</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Odredite ključeve i normalnu formu relacije.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>normalization</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"relation": "R(A, B, C, D)", "fds": "A B -&gt; C; C -&gt; D", "ask": ["keys", "nf"]}</gradingconfig>
+  </question>
+</quiz>
