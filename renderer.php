@@ -46,7 +46,7 @@ class qtype_dblab_renderer extends qtype_renderer {
         }
         $algebra = $question->gradingmode === 'ra_result';
         // Functions and procedures of MariaDB run on the CodeLab runner, in the editor of filter_dblab for that engine.
-        $mysql = $question->gradingmode === 'routine_result';
+        $mysql = in_array($question->gradingmode, ['routine_result', 'grants_state'], true);
         $inputname = $qa->get_qt_field_name('answer');
         $inputid = $inputname . '_input';
         $hostid = $inputname . '_sandbox';
@@ -71,6 +71,8 @@ class qtype_dblab_renderer extends qtype_renderer {
                 // The answer is the SQL of one script, so other sessions and restored files would mislead.
                 'allowSessions' => false,
                 'allowBackup' => false,
+                // GRANT and REVOKE of the answer are read, not run: the student has nothing to run in the editor.
+                'allowRun' => $question->gradingmode !== 'grants_state',
                 'maxRows' => 200,
             ],
         ];
@@ -84,7 +86,8 @@ class qtype_dblab_renderer extends qtype_renderer {
         ]]);
 
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
-        $env = $mysql ? ['available' => \qtype_dblab\local\verifier::runner_available()]
+        $env = $mysql ? ['available' => $question->gradingmode === 'grants_state'
+            ? \qtype_dblab\local\verifier::steps_available() : \qtype_dblab\local\verifier::runner_available()]
             : \qtype_dblab\local\verifier::check_environment();
         if (!$env['available']) {
             $out .= html_writer::div(get_string('gradingunavailable', 'qtype_dblab'), 'alert alert-warning py-1 px-2 small');

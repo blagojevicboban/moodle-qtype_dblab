@@ -225,6 +225,10 @@ class verifier {
             return self::grade_routine($questioncfg, $studentsql, $opts);
         }
 
+        if ($mode === 'grants_state') {
+            return self::grade_grants($questioncfg, $studentsql, $opts);
+        }
+
         $env = self::check_environment();
         if (!$env['available']) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:' . $env['reason'], 'details' => []];
@@ -293,14 +297,114 @@ class verifier {
      * Run one MariaDB program on the CodeLab runner.
      *
      * @param string $program
+     * @param string $setup With steps: SQL that prepares the database
+     * @param array|null $steps Steps of practice accounts (runner 0.32.1 and newer), run in place of the program
      * @return array status, stdout, stderr
      */
-    private static function run_on_runner(string $program): array {
+    private static function run_on_runner(string $program, string $setup = '', ?array $steps = null): array {
         if (self::$sqlrunner !== null) {
-            return (self::$sqlrunner)($program);
+            return (self::$sqlrunner)($program, $setup, $steps);
         }
         $client = new \tiny_codelab\local\runner_client();
-        return $client->run('mysql', $program);
+        return $client->run('mysql', $program, '', [], '', '', $setup, $steps);
+    }
+
+    /**
+     * Whether the installed tiny_codelab passes steps of practice accounts to the runner.
+     *
+     * @return bool
+     */
+    public static function steps_available(): bool {
+        if (self::$sqlrunner !== null) {
+            return true;
+        }
+        if (!self::runner_available()) {
+            return false;
+        }
+        return (new \ReflectionMethod('\tiny_codelab\local\runner_client', 'run'))->getNumberOfParameters() >= 8;
+    }
+
+    /**
+     * Grade grants of practice accounts: the student's GRANT and REVOKE statements become steps, then the checks of
+     * gradingconfig {checks: [{as, sql}], hiddenChecks: [...]} run as the accounts; the fraction is the part of the
+     * checks which end like the same checks after the reference script (the output, or no output when the check fails).
+     *
+     * @param array $questioncfg
+     * @param string $studentsql
+     * @param array $opts
+     * @return array
+     */
+    private static function grade_grants(array $questioncfg, string $studentsql, array $opts): array {
+        $fail = fn(string $message) => ['fraction' => 0.0, 'passed' => false, 'message' => $message, 'details' => []];
+        if (!self::steps_available()) {
+            return $fail('env_unavailable:runner');
+        }
+        $checks = [];
+        $listed = array_merge(
+            is_array($opts['checks'] ?? null) ? $opts['checks'] : [],
+            is_array($opts['hiddenChecks'] ?? null) ? $opts['hiddenChecks'] : []
+        );
+        foreach ($listed as $check) {
+            $sql = is_array($check) ? trim((string) ($check['sql'] ?? '')) : '';
+            if ($sql !== '') {
+                $checks[] = ['as' => (string) ($check['as'] ?? ''), 'sql' => rtrim($sql, "; \t\r\n")];
+            }
+        }
+        if (empty($checks)) {
+            return $fail('missing_checks');
+        }
+        $reference = grants::parse((string) ($questioncfg['referencesql'] ?? ''));
+        $student = grants::parse($studentsql);
+        if (isset($student['error'])) {
+            return $fail('grants_' . $student['error']);
+        }
+        if (isset($reference['error'])) {
+            return $fail('reference_error');
+        }
+        $marker = '@@dblab-' . bin2hex(random_bytes(8)) . ':';
+        $steps = function (array $grants) use ($checks, $marker): array {
+            $all = $grants['steps'];
+            foreach ($checks as $i => $check) {
+                // The marker is printed first; "ok" only when the check itself did not fail.
+                $step = ['sql' => "SELECT NULL AS '" . $marker . $i . "'; " . $check['sql'] . "; SELECT 'ok' AS dblab_ok;",
+                    'continue' => true];
+                if ($check['as'] !== '') {
+                    $step['as'] = $check['as'];
+                }
+                $all[] = $step;
+            }
+            return $all;
+        };
+        $refsteps = $steps($reference);
+        $stusteps = $steps($student);
+        if (max(count($refsteps), count($stusteps)) > 20) {
+            return $fail('too_many_steps');
+        }
+        $setup = trim((string) ($questioncfg['customschemasql'] ?? ''));
+        $ref = self::run_on_runner('', $setup, $refsteps);
+        $refout = self::split_calls((string) ($ref['stdout'] ?? ''), $marker);
+        if (count($refout) !== count($checks)) {
+            return $fail('reference_error');
+        }
+        $stu = self::run_on_runner('', $setup, $stusteps);
+        $status = (string) ($stu['status'] ?? 'error');
+        if (in_array($status, ['notconfigured', 'nolanguage', 'busy', 'ratelimit', 'toolarge'], true)) {
+            return $fail('env_unavailable:' . $status);
+        }
+        $stuout = self::split_calls((string) ($stu['stdout'] ?? ''), $marker);
+        $passed = 0;
+        foreach ($checks as $i => $unused) {
+            if (isset($stuout[$i]) && trim($stuout[$i]) === trim($refout[$i])) {
+                $passed++;
+            }
+        }
+        $total = count($checks);
+        return [
+            'fraction' => round($passed / $total, 4),
+            'passed' => $passed === $total,
+            'message' => $passed === $total ? 'ok' : "grants_passed:{$passed}/{$total}",
+            'details' => ['passed' => $passed, 'total' => $total],
+        ];
     }
 
     /**

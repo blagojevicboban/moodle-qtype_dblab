@@ -43,7 +43,7 @@ class qtype_dblab_question extends question_graded_automatically {
     /** @var string Starter SQL shown to students. */
     public string $startersql = '';
 
-    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints, ra_result, routine_result, normalization). */
+    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints, ra_result, routine_result, grants_state, normalization). */
     public string $gradingmode = 'select_result';
 
     /** @var string Reference SQL (server-only). */
