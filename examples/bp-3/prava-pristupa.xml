@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP3/Prava pristupa</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Prava 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Nalogu ana dajte pravo čitanja samo kolone naslov tabele knjiga (MariaDB). Nalog marko ne sme ništa da čita.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE knjiga (id INT PRIMARY KEY, naslov VARCHAR(80), cena DECIMAL(8,2));
+INSERT INTO knjiga VALUES (1,'Prokleta avlija',900.00),(2,'Seobe',1200.00);
+CREATE TABLE clan (id INT PRIMARY KEY, ime VARCHAR(50));
+INSERT INTO clan VALUES (1,'Mika');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT (naslov) ON knjiga TO ana;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT naslov FROM knjiga;"}], "hiddenChecks": [{"as": "ana", "sql": "SELECT cena FROM knjiga"}, {"as": "ana", "sql": "SELECT * FROM knjiga"}, {"as": "marko", "sql": "SELECT naslov FROM knjiga"}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Prava 02</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Nalogu marko dajte pravo da čita i upisuje u tabelu clan, ali ne i da briše iz nje (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE knjiga (id INT PRIMARY KEY, naslov VARCHAR(80), cena DECIMAL(8,2));
+INSERT INTO knjiga VALUES (1,'Prokleta avlija',900.00),(2,'Seobe',1200.00);
+CREATE TABLE clan (id INT PRIMARY KEY, ime VARCHAR(50));
+INSERT INTO clan VALUES (1,'Mika');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT, INSERT, UPDATE ON clan TO marko;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "marko", "sql": "SELECT * FROM clan;"}, {"as": "marko", "sql": "INSERT INTO clan VALUES (9,'Pera');"}], "hiddenChecks": [{"as": "marko", "sql": "DELETE FROM clan WHERE id = 1"}, {"as": "ana", "sql": "SELECT * FROM clan"}, {"as": "marko", "sql": "SELECT * FROM knjiga"}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Prava 03</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Nalogu ana dajte prava čitanja i upisa u tabelu clan, a zatim joj oduzmite pravo upisa (REVOKE). Na kraju ana sme samo da čita tabelu clan (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE knjiga (id INT PRIMARY KEY, naslov VARCHAR(80), cena DECIMAL(8,2));
+INSERT INTO knjiga VALUES (1,'Prokleta avlija',900.00),(2,'Seobe',1200.00);
+CREATE TABLE clan (id INT PRIMARY KEY, ime VARCHAR(50));
+INSERT INTO clan VALUES (1,'Mika');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT, INSERT ON clan TO ana;
+REVOKE INSERT ON clan FROM ana;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT * FROM knjiga;"}], "hiddenChecks": [{"as": "ana", "sql": "SELECT * FROM clan"}, {"as": "marko", "sql": "SELECT * FROM knjiga"}]}</gradingconfig>
+  </question>
+</quiz>
