@@ -47,6 +47,8 @@ class qtype_dblab_renderer extends qtype_renderer {
         $algebra = $question->gradingmode === 'ra_result';
         // Functions and procedures of MariaDB run on the CodeLab runner, in the editor of filter_dblab for that engine.
         $mysql = in_array($question->gradingmode, ['routine_result', 'grants_state'], true);
+        // The answer of a conceptual model is the er-v1 JSON of the editor, graded in PHP.
+        $er = $question->gradingmode === 'er_model';
         $inputname = $qa->get_qt_field_name('answer');
         $inputid = $inputname . '_input';
         $hostid = $inputname . '_sandbox';
@@ -59,7 +61,7 @@ class qtype_dblab_renderer extends qtype_renderer {
             'customSchemaSql' => $question->customschemasql,
             'starterSql' => $current,
             'language' => $algebra ? 'ra' : 'sql',
-            'engine' => $mysql ? 'mysql' : 'sqlite',
+            'engine' => $mysql ? 'mysql' : ($er ? 'er' : 'sqlite'),
             'mode' => $options->readonly ? 'readonly' : 'sandbox',
             'ui' => [
                 'showSchemaTree' => true,
@@ -86,9 +88,15 @@ class qtype_dblab_renderer extends qtype_renderer {
         ]]);
 
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
-        $env = $mysql ? ['available' => $question->gradingmode === 'grants_state'
-            ? \qtype_dblab\local\verifier::steps_available() : \qtype_dblab\local\verifier::runner_available()]
-            : \qtype_dblab\local\verifier::check_environment();
+        if ($er) {
+            $env = ['available' => true];
+        } else if ($mysql) {
+            $grants = $question->gradingmode === 'grants_state';
+            $env = ['available' => $grants ? \qtype_dblab\local\verifier::steps_available()
+                : \qtype_dblab\local\verifier::runner_available()];
+        } else {
+            $env = \qtype_dblab\local\verifier::check_environment();
+        }
         if (!$env['available']) {
             $out .= html_writer::div(get_string('gradingunavailable', 'qtype_dblab'), 'alert alert-warning py-1 px-2 small');
         }

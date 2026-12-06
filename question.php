@@ -43,7 +43,7 @@ class qtype_dblab_question extends question_graded_automatically {
     /** @var string Starter SQL shown to students. */
     public string $startersql = '';
 
-    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints, ra_result, routine_result, grants_state, normalization). */
+    /** @var string Grading mode (select_result, dml_state, ddl_schema, sql_constraints, ra_result, routine_result, grants_state, er_model, normalization). */
     public string $gradingmode = 'select_result';
 
     /** @var string Reference SQL (server-only). */
@@ -91,6 +91,11 @@ class qtype_dblab_question extends question_graded_automatically {
         if (implode('', $values) === '') {
             return '';
         }
+        // An editor with no entities is no answer.
+        if ($this->gradingmode === 'er_model') {
+            $model = json_decode($values['answer'], true);
+            return \qtype_dblab\local\ermodel::is_model($model) && !empty($model['entities']) ? $values['answer'] : '';
+        }
         return $this->gradingmode === 'normalization' ? json_encode($values) : $values['answer'];
     }
 
@@ -129,6 +134,9 @@ class qtype_dblab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_complete_response(array $response): bool {
+        if ($this->gradingmode === 'er_model') {
+            return $this->answer_text($response) !== '';
+        }
         foreach ($this->answer_fields() as $field) {
             if (trim((string) ($response[$field] ?? '')) === '') {
                 return false;

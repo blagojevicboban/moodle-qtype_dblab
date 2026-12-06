@@ -220,6 +220,11 @@ class verifier {
             return self::grade_normalization($opts, $studentsql);
         }
 
+        // The model of an ER diagram is compared in PHP, so it needs neither SQLite nor the runner.
+        if ($mode === 'er_model') {
+            return self::grade_er($questioncfg, $studentsql, $opts);
+        }
+
         // Routines of MariaDB run on the CodeLab runner (tiny_codelab), not in SQLite.
         if ($mode === 'routine_result') {
             return self::grade_routine($questioncfg, $studentsql, $opts);
@@ -499,6 +504,40 @@ class verifier {
             'passed' => $passed === $total,
             'message' => $passed === $total ? 'ok' : "routine_passed:{$passed}/{$total}",
             'details' => ['passed' => $passed, 'total' => $total],
+        ];
+    }
+
+    /**
+     * Grade a conceptual ER model: the answer is the er-v1 JSON of the editor, the reference the model of the teacher.
+     * The fraction is the part of the items (entities, attributes, keys, relationships, cardinalities, participation,
+     * generalizations) that the student's model has as the teacher's does.
+     *
+     * @param array $questioncfg
+     * @param string $answer
+     * @param array $opts {synonyms: {name: [alias, ...]}}
+     * @return array
+     */
+    private static function grade_er(array $questioncfg, string $answer, array $opts): array {
+        $fail = fn(string $message) => ['fraction' => 0.0, 'passed' => false, 'message' => $message, 'details' => []];
+        $teacher = json_decode((string) ($questioncfg['referencesql'] ?? ''), true);
+        if (!ermodel::is_model($teacher) || empty($teacher['entities'])) {
+            return $fail('reference_error');
+        }
+        $student = json_decode($answer, true);
+        if (!ermodel::is_model($student)) {
+            return $fail('invalid_model');
+        }
+        $result = ermodel::compare($teacher, $student, is_array($opts['synonyms'] ?? null) ? $opts['synonyms'] : []);
+        $parts = [];
+        foreach ($result['groups'] as $group => [$matched, $total]) {
+            $parts['er_' . $group] = $matched === $total;
+        }
+        $passed = $result['matched'] === $result['total'];
+        return [
+            'fraction' => round($result['matched'] / max(1, $result['total']), 4),
+            'passed' => $passed,
+            'message' => $passed ? 'ok' : "er_passed:{$result['matched']}/{$result['total']}",
+            'details' => ['passed' => $result['matched'], 'total' => $result['total'], 'parts' => $parts],
         ];
     }
 

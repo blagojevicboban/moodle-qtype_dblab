@@ -24,6 +24,22 @@
 import Notification from 'core/notification';
 import {mountWorkspace} from 'filter_dblab/ui/workspace';
 import {mountServerWorkspace} from 'filter_dblab/ui/server_workspace';
+import {mountErEditor} from 'filter_dblab/ui/er_editor';
+
+/**
+ * The model stored in the answer field, or null.
+ *
+ * @param {string} text
+ * @returns {?Object}
+ */
+const parseJson = (text) => {
+    try {
+        const value = JSON.parse(text);
+        return value && value.schema === 'er-v1' ? value : null;
+    } catch (e) {
+        return null;
+    }
+};
 
 /**
  * Initialise a DBLab question attempt sandbox.
@@ -43,6 +59,14 @@ export const init = ({hostId, inputId, config, sqljsBase, contextid = 0}) => {
     }
     host.dataset.dblabInit = '1';
 
+    if (config.engine === 'er') {
+        // The answer is the model itself; the editor tells every change.
+        const start = parseJson(hiddenInput.value);
+        mountErEditor(host, {...config, model: start}, (model) => {
+            hiddenInput.value = JSON.stringify(model);
+        }).catch(Notification.exception);
+        return;
+    }
     const mounted = config.engine === 'mysql' ? mountServerWorkspace(host, config, contextid)
         : mountWorkspace(host, config, sqljsBase);
     mounted.then(() => {
