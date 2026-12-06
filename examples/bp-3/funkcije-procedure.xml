@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP3/Funkcije i procedure</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Funkcija 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Napišite funkciju zbir(a INT, b INT) koja vraća zbir dva broja (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>routine_result</gradingmode>
+    <referencesql>CREATE FUNCTION zbir(a INT, b INT) RETURNS INT DETERMINISTIC RETURN a + b;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"calls": ["SELECT zbir(2, 3);"], "hiddenCalls": ["SELECT zbir(0, 5)", "SELECT zbir(-4, 4)"]}</gradingconfig>
+  </question>
+</quiz>
