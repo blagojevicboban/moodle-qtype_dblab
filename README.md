@@ -34,11 +34,22 @@ Extra keys of the grading options (JSON):
   keeps every attribute, joins without loss, preserves the dependencies and has all parts in 3NF. Without `ask` all
   three are asked. Only the relation and the dependencies are sent to the browser.
 
+## Conceptual ER models, MariaDB routines/grants and database unit tests
+
+- `er_model`: the student builds a conceptual ER diagram (`er-v1`) in the Chen editor; PHP compares entities (with
+  optional synonyms, case/diacritic insensitive), attributes, keys, relationships and generalizations with partial credit.
+- `routine_result`: grades MariaDB stored functions and procedures on the CodeLab runner by calling them with hidden
+  arguments and checking the outputs.
+- `grants_state`: grades `GRANT` and `REVOKE` statements against practice accounts on the CodeLab runner.
+- `db_tests`: the student writes `-- test:` SQL unit-test blocks; marks are the share of the teacher's broken schema
+  variants caught by tests that pass on the correct schema.
+
 ## Requirements
 
 - Moodle 4.5 to 5.3, PHP 8.2+
-- Required dependency: `filter_dblab`
+- Required dependency: `filter_dblab` 1.3.0+ (`2026120601`)
 - Recommended PHP extension: `pdo_sqlite` (checked on install and admin settings)
+- Optional: `tiny_codelab` with a configured SQL runner for `routine_result` and `grants_state` questions
 
 ## Example question banks
 

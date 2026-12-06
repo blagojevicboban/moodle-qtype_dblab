@@ -1,4 +1,4 @@
-<p><strong>Auto-graded SQLite database question type for Moodle Quizzes with a client-side sandbox and isolated server-side PHP verification.</strong></p>
+<p><strong>Auto-graded database question type for Moodle Quizzes: SQLite (client-side sandbox + isolated PHP verification), MariaDB/MySQL routines and privileges via CodeLab runner, conceptual ER models and database unit tests.</strong></p>
 
 <p>
 <a href="https://github.com/blagojevicboban/moodle-qtype_dblab/actions/workflows/ci.yml"><img src="https://github.com/blagojevicboban/moodle-qtype_dblab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
@@ -8,13 +8,12 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>DBLab vs. CodeLab:</strong> DBLab grades <strong>SQLite</strong> queries directly on the Moodle server without an external runner. For MySQL/MariaDB quiz questions, use <code>qtype_codelab</code>.</p>
-
-<p><strong>What's new in 1.1.0</strong></p>
+<p><strong>What's new in 1.2.0</strong></p>
 <ul>
-<li><strong>Relational algebra questions:</strong> the answer is an expression, graded by its result.</li>
-<li><strong>Normalization questions:</strong> candidate keys, highest normal form and a 3NF decomposition, each part graded.</li>
-<li><strong>Indexes, views and triggers:</strong> can be graded, and triggers are no longer cut at their first semicolon.</li>
+<li><strong>MariaDB routines &amp; privileges:</strong> new <code>routine_result</code> (stored functions and procedures) and <code>grants_state</code> (<code>GRANT</code>/<code>REVOKE</code> on practice accounts) grading modes via the CodeLab runner.</li>
+<li><strong>Conceptual ER model grading:</strong> new <code>er_model</code> mode compares the student's Chen ER diagram against the teacher's reference in PHP, with synonym matching and partial credit.</li>
+<li><strong>Database unit test grading:</strong> new <code>db_tests</code> mode grades student-written SQL unit tests by the share of broken schema variants they catch while passing on the correct schema.</li>
+<li><strong>Example question banks:</strong> six ready-to-import Moodle XML banks for Databases II and III in <code>examples/</code>.</li>
 </ul>
 
 <p><strong>Key features</strong></p>
@@ -22,20 +21,21 @@
 <li><strong>Zero-leak architecture:</strong> Reference SQL, hidden seed rows and grading rules stay strictly on the server; the browser receives only the public schema and starter query.</li>
 <li><strong>Isolated server verification:</strong> Executes student SQL in a child PHP CLI process with hard timeout and memory limits against an in-memory <code>PDO_SQLITE</code> database.</li>
 <li><strong>Anti-hardcoding:</strong> Runs <code>SELECT</code> answers against both public data and optional hidden seed rows.</li>
-<li><strong>Six grading modes:</strong> <code>SELECT</code> result comparison, DML resulting state, DDL schema introspection, token-level SQL construct constraints, relational algebra and normalization.</li>
+<li><strong>Ten grading modes:</strong> <code>select_result</code>, <code>dml_state</code>, <code>ddl_schema</code>, <code>sql_constraints</code>, <code>ra_result</code>, <code>normalization</code>, <code>routine_result</code>, <code>grants_state</code>, <code>er_model</code> and <code>db_tests</code>.</li>
 <li><strong>Full Backup &amp; Restore:</strong> Preserves all question options, hidden seeds and grading settings across course backups.</li>
 </ul>
 
 <p><strong>The DBLab plugins</strong></p>
 <ul>
-<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) — renders interactive SQLite labs in Moodle content.</li>
-<li><strong>DBLab for TinyMCE</strong> (<code>tiny_dblab</code>) — TinyMCE dialog to insert and edit DBLab blocks.</li>
-<li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) — auto-graded SQLite quiz questions <em>(this plugin)</em>.</li>
+<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) &#8212; renders interactive SQLite, MariaDB/MySQL and conceptual ER labs in Moodle content.</li>
+<li><strong>DBLab for TinyMCE</strong> (<code>tiny_dblab</code>) &#8212; TinyMCE dialog to insert and edit DBLab blocks.</li>
+<li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) &#8212; auto-graded database quiz questions <em>(this plugin)</em>.</li>
 </ul>
 
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3, PHP 8.2+.</li>
-<li>Required dependency: <code>filter_dblab</code>.</li>
+<li>Required dependency: <code>filter_dblab</code> 1.3.0+.</li>
 <li>Recommended PHP extension: <code>pdo_sqlite</code> (checked on install and admin settings).</li>
+<li>Optional: <code>tiny_codelab</code> with a configured SQL runner for <code>routine_result</code> and <code>grants_state</code> questions.</li>
 </ul>
