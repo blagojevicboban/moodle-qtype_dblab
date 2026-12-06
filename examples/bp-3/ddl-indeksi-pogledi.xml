@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP3/DDL i objekti</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Indeks 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Napravite indeks nad kolonama prezime i ime tabele ucenici (tim redom).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE INDEX idx_ucenici_ime ON ucenici (prezime, ime);</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedTables": [{"name": "ucenici", "indexes": [{"columns": ["prezime", "ime"]}]}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Pogled 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Napravite pogled v_ucenici sa kolonama ime i prosek iz tabele ucenici.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE VIEW v_ucenici AS SELECT ime, prosek FROM ucenici;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedViews": [{"name": "v_ucenici", "columns": ["ime", "prosek"]}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Okidač 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Napravite pogled v_ucenici (id, ime, prosek) i INSTEAD OF UPDATE okidač nad njim koji menja prosek u tabeli ucenici.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE VIEW v_ucenici AS SELECT id, ime, prosek FROM ucenici; CREATE TRIGGER t_v_ucenici INSTEAD OF UPDATE OF prosek ON v_ucenici BEGIN UPDATE ucenici SET prosek = NEW.prosek WHERE id = OLD.id; END;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedViews": [{"name": "v_ucenici", "columns": ["id", "ime", "prosek"]}], "expectedTriggers": [{"table": "v_ucenici", "timing": "INSTEAD OF", "event": "UPDATE"}]}</gradingconfig>
+  </question>
+</quiz>

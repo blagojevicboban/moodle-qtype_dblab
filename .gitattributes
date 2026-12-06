@@ -10,6 +10,7 @@
 .moodle-plugin-ci.yml export-ignore
 CONTRIBUTING.md export-ignore
 docs export-ignore
+examples export-ignore
 tests export-ignore
 lang/sr_lt export-ignore
 lang/sr_cr export-ignore

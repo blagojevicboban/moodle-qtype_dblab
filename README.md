@@ -39,3 +39,7 @@ Extra keys of the grading options (JSON):
 - Moodle 4.5 to 5.3, PHP 8.2+
 - Required dependency: `filter_dblab`
 - Recommended PHP extension: `pdo_sqlite` (checked on install and admin settings)
+
+## Example question banks
+
+`examples/bp-2/` and `examples/bp-3/` hold Moodle XML banks for the Databases II and III courses (queries, relational algebra, normalisation, DDL objects). Import them with *Question bank > Import > Moodle XML*. A unit test grades every reference answer against its own question.
