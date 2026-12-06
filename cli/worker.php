@@ -51,6 +51,70 @@ $verifyqueries = is_array($job['verifyQueries'] ?? null) ? $job['verifyQueries']
 $actionsql = (string) ($job['actionSql'] ?? '');
 $introspect = !empty($job['introspect']);
 
+// Unit tests of a database (mode db_tests): every test of every variant runs on a fresh in-memory database.
+if (is_array($job['dbTests'] ?? null)) {
+    $same = function($a, $b): bool {
+        if ($a === null || $b === null) {
+            return $a === $b;
+        }
+        if (is_numeric($a) && is_numeric($b)) {
+            return abs((float) $a - (float) $b) < 1e-9;
+        }
+        return (string) $a === (string) $b;
+    };
+    $runone = function(string $variant, array $test) use ($same): array {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec('PRAGMA foreign_keys = ON;');
+        $pdo->exec('PRAGMA trusted_schema = OFF;');
+        if (trim($variant) !== '') {
+            $pdo->exec($variant);
+        }
+        $failed = false;
+        try {
+            foreach (\qtype_dblab\local\sqltokens::split_statements((string) $test['action']) as $stmt) {
+                $pdo->exec($stmt);
+            }
+        } catch (Throwable $e) {
+            $failed = true;
+        }
+        if (!empty($test['expectError']) !== $failed) {
+            return ['passed' => false, 'reason' => $failed ? 'error' : 'noerror'];
+        }
+        if (trim((string) $test['check']) === '') {
+            return ['passed' => true, 'reason' => ''];
+        }
+        try {
+            $rows = $pdo->query((string) $test['check'])->fetchAll(PDO::FETCH_NUM);
+        } catch (Throwable $e) {
+            return ['passed' => false, 'reason' => 'check'];
+        }
+        $expected = is_array($test['rows'] ?? null) ? $test['rows'] : [];
+        $ok = count($rows) === count($expected);
+        for ($i = 0; $ok && $i < count($rows); $i++) {
+            $ok = count($rows[$i]) === count($expected[$i]);
+            for ($j = 0; $ok && $j < count($rows[$i]); $j++) {
+                $ok = $same($rows[$i][$j], $expected[$i][$j]);
+            }
+        }
+        return ['passed' => $ok, 'reason' => $ok ? '' : 'rows'];
+    };
+    $out = [];
+    foreach ((array) ($job['dbTests']['variants'] ?? []) as $variant) {
+        $line = [];
+        foreach ((array) ($job['dbTests']['tests'] ?? []) as $test) {
+            try {
+                $line[] = $runone((string) $variant, $test);
+            } catch (Throwable $e) {
+                $line[] = ['passed' => false, 'reason' => 'error'];
+            }
+        }
+        $out[] = $line;
+    }
+    echo json_encode(['ok' => true, 'dbTests' => $out]);
+    exit(0);
+}
+
 try {
     $pdo = new PDO('sqlite::memory:');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
