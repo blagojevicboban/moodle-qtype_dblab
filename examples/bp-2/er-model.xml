@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/BP2/ER model</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>ER 01 - veza 1:N</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Svaki učenik pripada tačno jednom odeljenju, a u odeljenju je više učenika. Nacrtajte ER model (entiteti Odeljenje i Učenik, veza „pripada“) u ER editoru i predajte ga.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>skola</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>er_model</gradingmode>
+    <referencesql>{"schema": "er-v1", "entities": [{"id": "o", "name": "Odeljenje", "weak": false, "identifiedBy": null, "attributes": [{"name": "id", "type": "INTEGER", "key": true, "multi": false, "derived": false}, {"name": "naziv", "type": "TEXT", "key": false, "multi": false, "derived": false}]}, {"id": "u", "name": "Ucenik", "weak": false, "identifiedBy": null, "attributes": [{"name": "jmbg", "type": "TEXT", "key": true, "multi": false, "derived": false}, {"name": "ime", "type": "TEXT", "key": false, "multi": false, "derived": false}, {"name": "prezime", "type": "TEXT", "key": false, "multi": false, "derived": false}]}], "relationships": [{"id": "r1", "name": "pripada", "identifying": false, "attributes": [], "ends": [{"entity": "u", "card": "N", "total": true, "role": ""}, {"entity": "o", "card": "1", "total": false, "role": ""}]}], "generalizations": []}</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"synonyms": {"ucenik": ["djak", "student"], "odeljenje": ["razred"]}}</gradingconfig>
+  </question>
+</quiz>
