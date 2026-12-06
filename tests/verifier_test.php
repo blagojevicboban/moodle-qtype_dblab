@@ -147,7 +147,7 @@ final class verifier_test extends \advanced_testcase {
             foreach ($m[1] as $i => $marker) {
                 // The hidden call (the second) differs for the code which adds 0 instead of a.
                 $v = ($i === 1 && str_contains($program, 'a + 0')) ? 7 : $value;
-                $out .= $marker . "\nNULL\nr\n" . $v . "\n";
+                $out .= "+---+\n| " . $marker . " |\n+---+\n| NULL |\n+---+\n+---+\n| r |\n+---+\n| " . $v . " |\n+---+\n";
             }
             return ['status' => 'ok', 'stdout' => $out, 'stderr' => ''];
         };

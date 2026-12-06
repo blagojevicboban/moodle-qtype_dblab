@@ -99,7 +99,8 @@ final class grants_test extends \advanced_testcase {
                 $allowed = str_contains($step['sql'], 'SELECT *')
                     ? !empty($table[$account])
                     : !empty($table[$account]) || !empty($columns[$account]['naslov']);
-                $out .= $m[1] . "\nNULL\n" . ($allowed ? "x\nv\ndblab_ok\nok\n" : '');
+                $out .= "+---+\n| " . $m[1] . " |\n+---+\n| NULL |\n+---+\n"
+                . ($allowed ? "+---+\n| ok |\n+---+\n| ok |\n+---+\n" : '');
             }
             return ['status' => 'ok', 'stdout' => $out, 'stderr' => ''];
         };

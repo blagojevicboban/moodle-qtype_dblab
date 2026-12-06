@@ -415,7 +415,11 @@ class verifier {
      * @return array<int, string>
      */
     private static function split_calls(string $stdout, string $marker): array {
-        $parts = preg_split('/^' . preg_quote($marker, '/') . '(\d+)\RNULL(?:\R|$)/m', $stdout, -1, PREG_SPLIT_DELIM_CAPTURE);
+        // The runner prints a result set as a bordered table: a border, the marker as the header, a border, NULL, a border.
+        $border = '(?:\+[-+]+\+\R)?';
+        $pattern = '/^' . $border . '\|? *' . preg_quote($marker, '/') . '(\d+) *\|?\R'
+            . $border . '\|? *NULL *\|?(?:\R|$)(?:\+[-+]+\+(?:\R|$))?/m';
+        $parts = preg_split($pattern, $stdout, -1, PREG_SPLIT_DELIM_CAPTURE);
         $outputs = [];
         // The text before the first marker (the code of the student) is dropped.
         for ($i = 1; $i + 1 < count($parts); $i += 2) {
