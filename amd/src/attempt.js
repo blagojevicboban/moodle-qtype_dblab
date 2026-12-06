@@ -23,6 +23,7 @@
 
 import Notification from 'core/notification';
 import {mountWorkspace} from 'filter_dblab/ui/workspace';
+import {mountServerWorkspace} from 'filter_dblab/ui/server_workspace';
 
 /**
  * Initialise a DBLab question attempt sandbox.
@@ -32,8 +33,9 @@ import {mountWorkspace} from 'filter_dblab/ui/workspace';
  * @param {string} params.inputId DOM id of hidden Moodle answer textarea
  * @param {Object} params.config Public dblab-v1 configuration
  * @param {string} params.sqljsBase Base URL for sql.js WASM files
+ * @param {number} [params.contextid] Context of the page, for the questions that run on the CodeLab runner
  */
-export const init = ({hostId, inputId, config, sqljsBase}) => {
+export const init = ({hostId, inputId, config, sqljsBase, contextid = 0}) => {
     const host = document.getElementById(hostId);
     const hiddenInput = document.getElementById(inputId);
     if (!host || !hiddenInput || host.dataset.dblabInit === '1') {
@@ -41,7 +43,9 @@ export const init = ({hostId, inputId, config, sqljsBase}) => {
     }
     host.dataset.dblabInit = '1';
 
-    mountWorkspace(host, config, sqljsBase).then(() => {
+    const mounted = config.engine === 'mysql' ? mountServerWorkspace(host, config, contextid)
+        : mountWorkspace(host, config, sqljsBase);
+    mounted.then(() => {
         const editor = host.querySelector('[data-region="sql-input"]');
         if (!editor) {
             return;

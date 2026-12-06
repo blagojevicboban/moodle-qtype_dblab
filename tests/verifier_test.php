@@ -132,4 +132,71 @@ final class verifier_test extends \advanced_testcase {
         // Table, view and both columns pass; index order and the missing trigger do not.
         $this->assertSame('ddl_passed:4/6', $partial['message']);
     }
+
+    /**
+     * A fake runner: the output of every call is 5 for "a + b" and 6 for "a * b" in the code; "BROKEN" is a syntax error.
+     */
+    private function fake_runner(): void {
+        verifier::$sqlrunner = function (string $program): array {
+            if (str_contains($program, 'BROKEN')) {
+                return ['status' => 'runtime', 'stdout' => '', 'stderr' => "ERROR 1064 (42000): You have an error\nmore"];
+            }
+            preg_match_all("/AS '(@@dblab-[0-9a-f]+:\\d+)'/", $program, $m);
+            $value = str_contains($program, 'a + b') ? 5 : 6;
+            $out = '';
+            foreach ($m[1] as $i => $marker) {
+                // The hidden call (the second) differs for the code which adds 0 instead of a.
+                $v = ($i === 1 && str_contains($program, 'a + 0')) ? 7 : $value;
+                $out .= $marker . "\nNULL\nr\n" . $v . "\n";
+            }
+            return ['status' => 'ok', 'stdout' => $out, 'stderr' => ''];
+        };
+    }
+
+    /**
+     * Functions of MariaDB: the output of the calls is compared with the reference, hidden calls included.
+     */
+    public function test_routine_result(): void {
+        $this->resetAfterTest();
+        $this->fake_runner();
+        $cfg = [
+            'gradingmode' => 'routine_result',
+            'customschemasql' => 'CREATE TABLE t (id INT);',
+            'referencesql' => 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a + b;',
+            'gradingconfig' => '{"calls": ["SELECT f(2, 3);"], "hiddenCalls": ["SELECT f(0, 5)"]}',
+        ];
+        $good = verifier::grade($cfg, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN b + a + b - b; -- a + b');
+        $this->assertTrue($good['passed'], $good['message']);
+        $wrong = verifier::grade($cfg, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a * b;');
+        $this->assertFalse($wrong['passed']);
+        $this->assertSame('routine_passed:0/2', $wrong['message']);
+        // Right on the visible call only: half of the points.
+        $half = verifier::grade($cfg, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a + 0; -- a + b');
+        $this->assertSame(0.5, $half['fraction']);
+        // An error of the student's code is reported by its first line.
+        $broken = verifier::grade($cfg, 'BROKEN');
+        $this->assertSame(['ERROR 1064 (42000): You have an error', 0.0], [$broken['message'], $broken['fraction']]);
+        $none = verifier::grade(['gradingconfig' => '{}'] + $cfg, 'x');
+        $this->assertSame('missing_calls', $none['message']);
+        verifier::$sqlrunner = null;
+    }
+
+    /**
+     * A student cannot print the output of a call: the marker is different in every grading.
+     */
+    public function test_routine_marker_is_not_guessable(): void {
+        $this->resetAfterTest();
+        $programs = [];
+        verifier::$sqlrunner = function (string $program) use (&$programs): array {
+            $programs[] = $program;
+            return ['status' => 'ok', 'stdout' => '', 'stderr' => ''];
+        };
+        $cfg = ['gradingmode' => 'routine_result', 'referencesql' => 'x', 'gradingconfig' => '{"calls": ["SELECT 1"]}'];
+        verifier::grade($cfg, 'y');
+        verifier::grade($cfg, 'y');
+        preg_match('/@@dblab-[0-9a-f]{16}:/', $programs[0], $a);
+        preg_match('/@@dblab-[0-9a-f]{16}:/', $programs[1], $b);
+        $this->assertNotSame($a[0], $b[0]);
+        verifier::$sqlrunner = null;
+    }
 }

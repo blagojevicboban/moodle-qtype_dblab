@@ -78,6 +78,7 @@ class qtype_dblab_edit_form extends question_edit_form {
             'ddl_schema' => get_string('mode_ddl_schema', 'qtype_dblab'),
             'sql_constraints' => get_string('mode_sql_constraints', 'qtype_dblab'),
             'ra_result' => get_string('mode_ra_result', 'qtype_dblab'),
+            'routine_result' => get_string('mode_routine_result', 'qtype_dblab'),
             'normalization' => get_string('mode_normalization', 'qtype_dblab'),
         ];
         $mform->addElement('select', 'gradingmode', get_string('gradingmode', 'qtype_dblab'), $modes);

@@ -220,6 +220,11 @@ class verifier {
             return self::grade_normalization($opts, $studentsql);
         }
 
+        // Routines of MariaDB run on the CodeLab runner (tiny_codelab), not in SQLite.
+        if ($mode === 'routine_result') {
+            return self::grade_routine($questioncfg, $studentsql, $opts);
+        }
+
         $env = self::check_environment();
         if (!$env['available']) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:' . $env['reason'], 'details' => []];
@@ -263,6 +268,130 @@ class verifier {
 
         // Default: select_result (+ optional anti-hardcode hidden seed pass).
         return self::grade_select($base, $studentsql, $ref, $hidden, $opts);
+    }
+
+    /** @var callable|null Replaces the run on the CodeLab runner (tests): fn(string $program): array with status, stdout, stderr. */
+    public static $sqlrunner = null;
+
+    /**
+     * Whether SQL can run on the CodeLab runner (plugin tiny_codelab, a runner with SQL set up).
+     *
+     * @return bool
+     */
+    public static function runner_available(): bool {
+        if (self::$sqlrunner !== null) {
+            return true;
+        }
+        if (!class_exists('\tiny_codelab\local\runner_client') || !class_exists('\tiny_codelab\local\interactive')) {
+            return false;
+        }
+        $client = new \tiny_codelab\local\runner_client();
+        return $client->is_configured() && in_array('mysql', \tiny_codelab\local\interactive::languages(), true);
+    }
+
+    /**
+     * Run one MariaDB program on the CodeLab runner.
+     *
+     * @param string $program
+     * @return array status, stdout, stderr
+     */
+    private static function run_on_runner(string $program): array {
+        if (self::$sqlrunner !== null) {
+            return (self::$sqlrunner)($program);
+        }
+        $client = new \tiny_codelab\local\runner_client();
+        return $client->run('mysql', $program);
+    }
+
+    /**
+     * The outputs of the calls of a run, by number of the call (a call that did not run has none).
+     *
+     * @param string $stdout
+     * @param string $marker text printed before the output of each call
+     * @return array<int, string>
+     */
+    private static function split_calls(string $stdout, string $marker): array {
+        $parts = preg_split('/^' . preg_quote($marker, '/') . '(\d+)\RNULL(?:\R|$)/m', $stdout, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $outputs = [];
+        // The text before the first marker (the code of the student) is dropped.
+        for ($i = 1; $i + 1 < count($parts); $i += 2) {
+            $outputs[(int) $parts[$i]] = (string) $parts[$i + 1];
+        }
+        return $outputs;
+    }
+
+    /**
+     * Grade a function or a procedure of MariaDB: the student's code defines it, hidden calls tell whether it works.
+     *
+     * Both the reference and the student's code run after the script of the question, then every call of
+     * gradingconfig {calls: [...], hiddenCalls: [...]} prints its output after a marker. The fraction is the part of
+     * the calls (visible and hidden) with the same output as the reference.
+     *
+     * @param array $questioncfg
+     * @param string $studentsql
+     * @param array $opts {calls: string[], hiddenCalls: string[], ignoreRowOrder: bool}
+     * @return array
+     */
+    private static function grade_routine(array $questioncfg, string $studentsql, array $opts): array {
+        $fail = fn(string $message) => ['fraction' => 0.0, 'passed' => false, 'message' => $message, 'details' => []];
+        if (!self::runner_available()) {
+            return $fail('env_unavailable:runner');
+        }
+        $calls = array_values(array_filter(array_map('trim', array_merge(
+            is_array($opts['calls'] ?? null) ? $opts['calls'] : [],
+            is_array($opts['hiddenCalls'] ?? null) ? $opts['hiddenCalls'] : []
+        ))));
+        if (empty($calls)) {
+            return $fail('missing_calls');
+        }
+        $base = trim((string) ($questioncfg['customschemasql'] ?? ''));
+        // The marker is random, so the code of the student cannot print the output of a call itself.
+        $marker = '@@dblab-' . bin2hex(random_bytes(8)) . ':';
+        $program = function (string $code) use ($base, $calls, $marker): string {
+            $script = $base . "\n" . $code . "\n";
+            foreach ($calls as $i => $call) {
+                $script .= "SELECT NULL AS '" . $marker . $i . "';\n" . rtrim($call, "; \t\r\n") . ";\n";
+            }
+            return $script;
+        };
+        $ref = self::run_on_runner($program((string) ($questioncfg['referencesql'] ?? '')));
+        $refcalls = self::split_calls((string) ($ref['stdout'] ?? ''), $marker);
+        if (count($refcalls) !== count($calls)) {
+            return $fail('reference_error');
+        }
+        $stu = self::run_on_runner($program($studentsql));
+        $status = (string) ($stu['status'] ?? 'error');
+        if (in_array($status, ['notconfigured', 'nolanguage', 'busy', 'ratelimit', 'toolarge'], true)) {
+            return $fail('env_unavailable:' . $status);
+        }
+        $stucalls = self::split_calls((string) ($stu['stdout'] ?? ''), $marker);
+        $norm = function (string $text) use ($opts): string {
+            $lines = array_map('rtrim', preg_split('/\R/', trim($text)));
+            if (!empty($opts['ignoreRowOrder']) && count($lines) > 1) {
+                $header = array_shift($lines);
+                sort($lines);
+                array_unshift($lines, $header);
+            }
+            return implode("\n", $lines);
+        };
+        $passed = 0;
+        foreach ($calls as $i => $unused) {
+            if (isset($stucalls[$i]) && $norm($stucalls[$i]) === $norm($refcalls[$i])) {
+                $passed++;
+            }
+        }
+        $total = count($calls);
+        if ($passed === 0 && $status !== 'ok') {
+            // Nothing ran: the code of the student has an error, which the runner reports.
+            $firstline = trim(strtok(trim((string) ($stu['cmpinfo'] ?? '') . "\n" . (string) ($stu['stderr'] ?? '')), "\n"));
+            return $fail($firstline !== '' ? $firstline : 'sql_error');
+        }
+        return [
+            'fraction' => round($passed / $total, 4),
+            'passed' => $passed === $total,
+            'message' => $passed === $total ? 'ok' : "routine_passed:{$passed}/{$total}",
+            'details' => ['passed' => $passed, 'total' => $total],
+        ];
     }
 
     /**
