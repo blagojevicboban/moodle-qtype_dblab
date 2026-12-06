@@ -48,4 +48,23 @@
     <hiddenseedsql></hiddenseedsql>
     <gradingconfig>{"expectedViews": [{"name": "v_ucenici", "columns": ["id", "ime", "prosek"]}], "expectedTriggers": [{"table": "v_ucenici", "timing": "INSTEAD OF", "event": "UPDATE"}]}</gradingconfig>
   </question>
+  <question type="dblab">
+    <name><text>Testovi baze 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Tabela <code>stavka(id, naziv, kolicina)</code> ima ključ, obavezan naziv i količinu veću od nule. Napišite jedinične testove (<code>-- test:</code>, <code>-- expect error</code>, <code>-- check:</code>, <code>-- rows:</code>) koji hvataju svaku varijantu šeme u kojoj je neko od ta tri pravila izostavljeno.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE stavka (id INTEGER PRIMARY KEY, naziv TEXT NOT NULL, kolicina INTEGER NOT NULL CHECK (kolicina &gt; 0));
+INSERT INTO stavka VALUES (1, 'olovka', 5);</customschemasql>
+    <startersql>-- test: kolicina nula je odbijena
+INSERT INTO stavka VALUES (2, 'sveska', 0);
+-- expect error
+</startersql>
+    <gradingmode>db_tests</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"broken": ["CREATE TABLE stavka (id INTEGER PRIMARY KEY, naziv TEXT NOT NULL, kolicina INTEGER NOT NULL);\nINSERT INTO stavka VALUES (1, 'olovka', 5);", "CREATE TABLE stavka (id INTEGER PRIMARY KEY, naziv TEXT, kolicina INTEGER NOT NULL CHECK (kolicina &gt; 0));\nINSERT INTO stavka VALUES (1, 'olovka', 5);", "CREATE TABLE stavka (id INTEGER, naziv TEXT NOT NULL, kolicina INTEGER NOT NULL CHECK (kolicina &gt; 0));\nINSERT INTO stavka VALUES (1, 'olovka', 5);"]}</gradingconfig>
+  </question>
 </quiz>

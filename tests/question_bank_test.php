@@ -67,6 +67,8 @@ final class question_bank_test extends \advanced_testcase {
                 if ($mode === 'normalization') {
                     // The reference of a normalisation question is its own correct response.
                     $this->assertNotEmpty(json_decode($cfg['gradingconfig'], true)['relation'] ?? '', $name);
+                } else if ($mode === 'db_tests') {
+                    $this->assertNotEmpty(json_decode($cfg['gradingconfig'], true)['broken'] ?? [], $name);
                 } else if (in_array($mode, ['routine_result', 'grants_state'], true)) {
                     // These run on the CodeLab runner: only the configuration is checked here.
                     $this->assertNotEmpty($cfg['referencesql'], $name);

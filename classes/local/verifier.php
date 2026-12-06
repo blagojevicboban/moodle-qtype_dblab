@@ -267,6 +267,10 @@ class verifier {
             return ['fraction' => 1.0, 'passed' => true, 'message' => 'ok', 'details' => []];
         }
 
+        if ($mode === 'db_tests') {
+            return self::grade_db_tests($base, $studentsql, $opts);
+        }
+
         if ($mode === 'ddl_schema') {
             return self::grade_ddl($base, $studentsql, $opts);
         }
@@ -751,6 +755,64 @@ class verifier {
             'passed' => $passed === $total,
             'message' => $passed === $total ? 'ok' : "dml_passed:{$passed}/{$total}",
             'details' => ['passed' => $passed, 'total' => $total],
+        ];
+    }
+
+    /**
+     * Grade unit tests written by the student. Tests that fail on the correct schema earn nothing; every broken variant
+     * of the teacher must be caught by at least one of the others (it fails on that variant).
+     *
+     * @param string $base Correct schema and data
+     * @param string $studentsql Script of tests
+     * @param array $opts {broken: string[]} SQL scripts of the broken variants
+     * @return array
+     */
+    private static function grade_db_tests(string $base, string $studentsql, array $opts): array {
+        $broken = array_values(array_filter(array_map('strval', (array) ($opts['broken'] ?? [])), fn($b) => trim($b) !== ''));
+        if (!$broken) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'missing_broken', 'details' => []];
+        }
+        $read = dbtests::parse($studentsql);
+        if ($read['error'] !== '') {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'dbtests_syntax:' . $read['error'], 'details' => []];
+        }
+        foreach ($read['tests'] as $test) {
+            $forbidden = self::validate_safety($test['action'] . ";\n" . $test['check']);
+            if ($forbidden !== null) {
+                return ['fraction' => 0.0, 'passed' => false, 'message' => 'forbidden_sql:' . $forbidden, 'details' => []];
+            }
+        }
+        $run = self::run_worker(
+            ['dbTests' => ['variants' => array_merge([$base], $broken), 'tests' => $read['tests']]],
+            self::QUERY_TIMEOUT_SEC * 4
+        );
+        if (empty($run['ok'])) {
+            return ['fraction' => 0.0, 'passed' => false, 'message' => $run['error'] ?? 'sql_error', 'details' => []];
+        }
+        $correct = $run['dbTests'][0];
+        $valid = [];
+        foreach ($correct as $i => $result) {
+            if (!empty($result['passed'])) {
+                $valid[] = $i;
+            }
+        }
+        $caught = 0;
+        foreach (array_slice($run['dbTests'], 1) as $variant) {
+            foreach ($valid as $i) {
+                if (empty($variant[$i]['passed'])) {
+                    $caught++;
+                    break;
+                }
+            }
+        }
+        $total = count($broken);
+        $invalid = count($correct) - count($valid);
+        $fraction = round($caught / $total, 4);
+        return [
+            'fraction' => $fraction,
+            'passed' => $caught === $total && $invalid === 0,
+            'message' => $caught === $total && $invalid === 0 ? 'ok' : "dbtests_caught:{$caught}/{$total};invalid:{$invalid}",
+            'details' => ['caught' => $caught, 'total' => $total, 'invalid' => $invalid],
         ];
     }
 
