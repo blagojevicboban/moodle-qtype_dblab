@@ -6,7 +6,8 @@ All notable changes to `qtype_dblab` are documented in this file.
 
 ### Added
 - Grading modes `routine_result` (functions and procedures), `grants_state` (privileges) on the CodeLab runner, and `er_model` (conceptual ER model, compared in PHP with synonyms and partial credit).
-- Example question banks for Baze podataka II and III in `examples/`.
+- Example question banks for Baze podataka II and III in `examples/`, with GRANT and REVOKE questions.
+- Grading mode `db_tests`: the student writes unit tests of a database; marks are the share of the teacher's broken schema variants caught by tests which pass on the correct schema.
 
 ## [1.1.0] - 2026-12-06
 
