@@ -2,6 +2,12 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.3.1] - 2026-12-13
+
+### Fixed
+- The feedback of a passed question no longer says SQLite: it is the same for every grading mode, and the label of the reference answer is "Reference solution", not "Reference SQL solution".
+- NoSQL questions show a readable message for a wrong result and for a partly right state (X of Y checks), not a code.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

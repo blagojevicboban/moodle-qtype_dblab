@@ -185,10 +185,15 @@ class qtype_dblab_renderer extends qtype_renderer {
         }
 
         $msg = (string) ($res['message'] ?? '');
-        $out = html_writer::div(
-            get_string('feedback_failed', 'qtype_dblab', s($msg)),
-            'alert alert-danger py-1 px-2 small mt-2'
-        );
+        $nosql = in_array($question->gradingmode, ['nosql_result', 'nosql_state'], true);
+        if ($nosql && $msg === 'wrong_result') {
+            $text = get_string('feedback_nosql_wrong', 'qtype_dblab');
+        } else if ($nosql && preg_match('~^nosql_passed:(\d+)/(\d+)$~', $msg, $m)) {
+            $text = get_string('feedback_nosql_partial', 'qtype_dblab', ['passed' => $m[1], 'total' => $m[2]]);
+        } else {
+            $text = get_string('feedback_failed', 'qtype_dblab', s($msg));
+        }
+        $out = html_writer::div($text, 'alert alert-danger py-1 px-2 small mt-2');
 
         foreach (($res['details']['parts'] ?? []) as $part => $correct) {
             $badge = html_writer::span($correct ? '&#10003;' : '&#10007;', $correct ? 'text-success' : 'text-danger');
