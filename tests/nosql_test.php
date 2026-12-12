@@ -138,8 +138,9 @@ final class nosql_test extends \advanced_testcase {
         $cfg = ['gradingmode' => 'nosql_result', 'referencesql' => 'GET a', 'gradingconfig' => '{"model": "kv"}'];
         verifier::grade($cfg, 'y');
         verifier::grade($cfg, 'y');
+        $this->assertCount(2, $programs);
         preg_match('/@@dblab-[0-9a-f]{16}:/', $programs[0], $a);
-        preg_match('/@@dblab-[0-9a-f]{16}:/', $programs[2], $b);
+        preg_match('/@@dblab-[0-9a-f]{16}:/', $programs[1], $b);
         $this->assertNotSame($a[0], $b[0]);
     }
 }
