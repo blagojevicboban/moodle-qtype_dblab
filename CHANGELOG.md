@@ -2,6 +2,13 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.3.0] - 2026-12-13
+
+### Added
+- Grading modes `nosql_result` and `nosql_state` for the NoSQL models of filter_dblab 1.5.0: documents (MongoDB shell), key-value (Redis) and graph (Cypher). The engine is not ported to PHP: the same code, generated into one bundle per model (`classes/local/nosql/*_bundle.mjs`, `devtools/bundle-nosql.mjs` in the DBLab workspace), runs as a Node.js program on the CodeLab runner.
+- `nosql_result` compares what the last statement returns; `nosql_state` compares what hidden checks (`calls`, `hiddenCalls`) return after the script, one item of the mark each. Options: `model`, `dataset` (a dataset of filter_dblab, or `customschemasql`), `ignoreRowOrder`, `ignoreIds`.
+- The student works in the NoSQL workspace of filter_dblab, in the model and the dataset of the question.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

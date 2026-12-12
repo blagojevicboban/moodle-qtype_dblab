@@ -49,6 +49,9 @@ class qtype_dblab_renderer extends qtype_renderer {
         $mysql = in_array($question->gradingmode, ['routine_result', 'grants_state'], true);
         // The answer of a conceptual model is the er-v1 JSON of the editor, graded in PHP.
         $er = $question->gradingmode === 'er_model';
+        // NoSQL answers: the model and the dataset are public, the rest of the grading options are not.
+        $nosql = in_array($question->gradingmode, ['nosql_result', 'nosql_state'], true);
+        $nosqlcfg = $nosql ? (json_decode((string) $question->gradingconfig, true) ?: []) : [];
         $inputname = $qa->get_qt_field_name('answer');
         $inputid = $inputname . '_input';
         $hostid = $inputname . '_sandbox';
@@ -57,11 +60,12 @@ class qtype_dblab_renderer extends qtype_renderer {
         // Public config only: never send referencesql, hiddenseedsql or gradingconfig to the browser.
         $publiccfg = [
             'schema' => 'dblab-v1',
-            'dataset' => $question->dataset ?: 'skola',
+            'dataset' => $nosql ? (string) ($nosqlcfg['dataset'] ?? '') : ($question->dataset ?: 'skola'),
             'customSchemaSql' => $question->customschemasql,
             'starterSql' => $current,
             'language' => $algebra ? 'ra' : 'sql',
-            'engine' => $mysql ? 'mysql' : ($er ? 'er' : 'sqlite'),
+            'engine' => $mysql ? 'mysql' : ($er ? 'er' : ($nosql ? 'nosql' : 'sqlite')),
+            'model' => (string) ($nosqlcfg['model'] ?? 'document'),
             'mode' => $options->readonly ? 'readonly' : 'sandbox',
             'ui' => [
                 'showSchemaTree' => true,
@@ -90,6 +94,8 @@ class qtype_dblab_renderer extends qtype_renderer {
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         if ($er) {
             $env = ['available' => true];
+        } else if ($nosql) {
+            $env = ['available' => \qtype_dblab\local\nosql::runner_available()];
         } else if ($mysql) {
             $grants = $question->gradingmode === 'grants_state';
             $env = ['available' => $grants ? \qtype_dblab\local\verifier::steps_available()

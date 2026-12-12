@@ -25,6 +25,7 @@ import Notification from 'core/notification';
 import {mountWorkspace} from 'filter_dblab/ui/workspace';
 import {mountServerWorkspace} from 'filter_dblab/ui/server_workspace';
 import {mountErEditor} from 'filter_dblab/ui/er_editor';
+import {mountNosqlWorkspace} from 'filter_dblab/ui/nosql_workspace';
 
 /**
  * The model stored in the answer field, or null.
@@ -67,8 +68,11 @@ export const init = ({hostId, inputId, config, sqljsBase, contextid = 0}) => {
         }).catch(Notification.exception);
         return;
     }
-    const mounted = config.engine === 'mysql' ? mountServerWorkspace(host, config, contextid)
-        : mountWorkspace(host, config, sqljsBase);
+    const mounters = {
+        mysql: () => mountServerWorkspace(host, config, contextid),
+        nosql: () => mountNosqlWorkspace(host, config),
+    };
+    const mounted = (mounters[config.engine] ?? (() => mountWorkspace(host, config, sqljsBase)))();
     mounted.then(() => {
         const editor = host.querySelector('[data-region="sql-input"]');
         if (!editor) {

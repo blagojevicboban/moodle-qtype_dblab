@@ -234,6 +234,11 @@ class verifier {
             return self::grade_grants($questioncfg, $studentsql, $opts);
         }
 
+        // NoSQL answers run on the engine of filter_dblab, as a Node.js program on the CodeLab runner.
+        if ($mode === 'nosql_result' || $mode === 'nosql_state') {
+            return self::grade_nosql($questioncfg, $studentsql, $opts, $mode === 'nosql_state');
+        }
+
         $env = self::check_environment();
         if (!$env['available']) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:' . $env['reason'], 'details' => []];
@@ -507,6 +512,89 @@ class verifier {
             'fraction' => round($passed / $total, 4),
             'passed' => $passed === $total,
             'message' => $passed === $total ? 'ok' : "routine_passed:{$passed}/{$total}",
+            'details' => ['passed' => $passed, 'total' => $total],
+        ];
+    }
+
+    /**
+     * Grade a NoSQL answer (documents, key-value or graph).
+     *
+     * The dataset (customschemasql), then the script of the student (or the reference) run in the engine of filter_dblab
+     * on the runner. nosql_result compares what the last statement returns; nosql_state compares what the hidden checks
+     * (calls, hiddenCalls) return after the script, so it grades what the script left in the database. The fraction is the
+     * part of the compared items which match the reference.
+     *
+     * @param array $questioncfg
+     * @param string $studentsql The script of the student
+     * @param array $opts {model: document|kv|graph, dataset: string, calls: string[], hiddenCalls: string[], ignoreRowOrder: bool,
+     *     ignoreIds: bool}
+     * @param bool $state Compare the checks, not the last statement
+     * @return array
+     */
+    private static function grade_nosql(array $questioncfg, string $studentsql, array $opts, bool $state): array {
+        $fail = fn(string $message) => ['fraction' => 0.0, 'passed' => false, 'message' => $message, 'details' => []];
+        $model = (string) ($opts['model'] ?? 'document');
+        if (!isset(nosql::MODELS[$model])) {
+            return $fail('invalid_model');
+        }
+        $checks = array_values(array_filter(array_map('trim', array_merge(
+            is_array($opts['calls'] ?? null) ? $opts['calls'] : [],
+            is_array($opts['hiddenCalls'] ?? null) ? $opts['hiddenCalls'] : []
+        ))));
+        if ($state && empty($checks)) {
+            return $fail('missing_calls');
+        }
+        if (!nosql::runner_available()) {
+            return $fail('env_unavailable:runner');
+        }
+        $setup = trim((string) ($questioncfg['customschemasql'] ?? ''));
+        if ($setup === '') {
+            $setup = nosql::dataset_script((string) ($opts['dataset'] ?? ''), $model);
+        }
+        // The marker is random, so the script of the student cannot print a result itself.
+        $marker = '@@dblab-' . bin2hex(random_bytes(8)) . ':';
+        $ignoreids = !array_key_exists('ignoreIds', $opts) || !empty($opts['ignoreIds']);
+        $run = function (string $script) use ($model, $setup, $checks, $marker, $ignoreids): array {
+            $ran = nosql::run(nosql::program($model, $setup, $script, $checks, $marker, $ignoreids));
+            return [$ran, nosql::decode($ran, $marker)];
+        };
+        [$refran, $ref] = $run((string) ($questioncfg['referencesql'] ?? ''));
+        $refbad = $ref === null || isset($ref['fatal']) || nosql::first_error($ref['script'] ?? []) !== ''
+            || ($state && count($ref['checks'] ?? []) !== count($checks));
+        if ($refbad) {
+            return $fail('reference_error');
+        }
+        [$stuan, $stu] = $run($studentsql);
+        $status = (string) ($stuan['status'] ?? 'error');
+        if (in_array($status, ['notconfigured', 'nolanguage', 'busy', 'ratelimit', 'toolarge'], true)) {
+            return $fail('env_unavailable:' . $status);
+        }
+        if ($stu === null || isset($stu['fatal'])) {
+            return $fail('nosql_failed');
+        }
+        $error = nosql::first_error($stu['script'] ?? []);
+        if ($error !== '') {
+            return $fail($error);
+        }
+        $order = !empty($opts['ignoreRowOrder']);
+        if ($state) {
+            $passed = 0;
+            foreach ($checks as $i => $unused) {
+                $mine = $stu['checks'][$i] ?? null;
+                if ($mine !== null && nosql::canonical($mine, $order) === nosql::canonical($ref['checks'][$i], $order)) {
+                    $passed++;
+                }
+            }
+            $total = count($checks);
+        } else {
+            $last = fn(array $r): array => $r['script'] === [] ? [] : [end($r['script'])];
+            $passed = nosql::canonical($last($stu), $order) === nosql::canonical($last($ref), $order) ? 1 : 0;
+            $total = 1;
+        }
+        return [
+            'fraction' => round($passed / $total, 4),
+            'passed' => $passed === $total,
+            'message' => $passed === $total ? 'ok' : ($state ? "nosql_passed:{$passed}/{$total}" : 'wrong_result'),
             'details' => ['passed' => $passed, 'total' => $total],
         ];
     }

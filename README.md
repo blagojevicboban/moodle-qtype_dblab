@@ -44,12 +44,28 @@ Extra keys of the grading options (JSON):
 - `db_tests`: the student writes `-- test:` SQL unit-test blocks; marks are the share of the teacher's broken schema
   variants caught by tests that pass on the correct schema.
 
+## NoSQL: documents, key-value and graph
+
+- `nosql_result`: the answer is a script of the model (MongoDB shell, Redis commands or Cypher); the output of its last statement is
+  compared with the reference. `nosql_state`: after the script the hidden checks run and each is an item of the mark, so what
+  the script leaves in the database is graded.
+- Grading options (JSON): `model` (`document`, `kv` or `graph`), `dataset` (an id of filter_dblab, such as `skola_doc`,
+  `prodavnica_doc`; or write the script of the database into `customschemasql`), `calls` and `hiddenCalls` (the checks of
+  `nosql_state`), `ignoreRowOrder`, `ignoreIds` (default true: generated ids are not compared).
+
+  ```json
+  {"model": "document", "dataset": "prodavnica_doc", "calls": ["db.porudzbine.countDocuments()"], "hiddenCalls": []}
+  ```
+- The engine of filter_dblab runs on the CodeLab runner as a Node.js program (`classes/local/nosql/*_bundle.mjs` are generated
+  from the sources of filter_dblab; do not edit them). A student cannot read the reference or the checks: only the model and the
+  dataset reach the browser.
+
 ## Requirements
 
 - Moodle 4.5 to 5.3, PHP 8.2+
 - Required dependency: `filter_dblab` 1.3.0+ (`2026120601`)
 - Recommended PHP extension: `pdo_sqlite` (checked on install and admin settings)
-- Optional: `tiny_codelab` with a configured SQL runner for `routine_result` and `grants_state` questions
+- Optional: `tiny_codelab` with a configured SQL runner for `routine_result`, `grants_state` and NoSQL questions (a runner with JavaScript)
 
 ## Example question banks
 

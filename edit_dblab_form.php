@@ -80,6 +80,8 @@ class qtype_dblab_edit_form extends question_edit_form {
             'ra_result' => get_string('mode_ra_result', 'qtype_dblab'),
             'routine_result' => get_string('mode_routine_result', 'qtype_dblab'),
             'grants_state' => get_string('mode_grants_state', 'qtype_dblab'),
+            'nosql_result' => get_string('mode_nosql_result', 'qtype_dblab'),
+            'nosql_state' => get_string('mode_nosql_state', 'qtype_dblab'),
             'db_tests' => get_string('mode_db_tests', 'qtype_dblab'),
             'er_model' => get_string('mode_er_model', 'qtype_dblab'),
             'normalization' => get_string('mode_normalization', 'qtype_dblab'),
