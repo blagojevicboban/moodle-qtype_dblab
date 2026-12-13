@@ -67,6 +67,7 @@ if (is_array($job['dbTests'] ?? null)) {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec('PRAGMA foreign_keys = ON;');
         $pdo->exec('PRAGMA trusted_schema = OFF;');
+        $pdo->exec('PRAGMA max_page_count = 2560;');
         if (trim($variant) !== '') {
             $pdo->exec($variant);
         }
@@ -120,6 +121,7 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->exec('PRAGMA foreign_keys = ON;');
     $pdo->exec('PRAGMA trusted_schema = OFF;');
+    $pdo->exec('PRAGMA max_page_count = 2560;');
 
     if (trim($seed) !== '') {
         $pdo->exec($seed);

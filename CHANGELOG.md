@@ -2,6 +2,11 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.3.2] - 2026-12-13
+
+### Changed
+- The SQLite grading worker limits the size of the in-memory database (about 10 MB), so a script that fills it fails fast instead of using the memory of the server.
+
 ## [1.3.1] - 2026-12-13
 
 ### Fixed
