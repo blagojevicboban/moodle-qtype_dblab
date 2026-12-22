@@ -54,12 +54,8 @@ class qtype_dblab_edit_form extends question_edit_form {
             }
         }
 
-        $datasets = [];
-        foreach (\qtype_dblab\local\datasets::list_ids() as $id) {
-            $datasets[$id] = get_string('dataset_' . $id, 'filter_dblab');
-        }
-        $mform->addElement('select', 'dataset', get_string('dataset', 'qtype_dblab'), $datasets);
-        $mform->setDefault('dataset', 'skola');
+        $mform->addElement('select', 'dataset', get_string('dataset', 'qtype_dblab'), \qtype_dblab\local\datasets::menu());
+        $mform->setDefault('dataset', \qtype_dblab\local\datasets::default_id());
 
         $mform->addElement(
             'textarea',

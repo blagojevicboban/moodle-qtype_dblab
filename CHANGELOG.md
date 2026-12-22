@@ -2,6 +2,11 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.4.0] - 2026-12-22
+
+### Added
+- The English datasets of filter_dblab 1.8.0 (SQLite and non-relational) can be used in questions. A new question gets the dataset in the language set in filter_dblab; existing questions keep theirs.
+
 ## [1.3.2] - 2026-12-13
 
 ### Changed

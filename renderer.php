@@ -62,6 +62,7 @@ class qtype_dblab_renderer extends qtype_renderer {
             'schema' => 'dblab-v1',
             'dataset' => $nosql ? (string) ($nosqlcfg['dataset'] ?? '') : ($question->dataset ?: 'skola'),
             'customSchemaSql' => $question->customschemasql,
+            'datalang' => \qtype_dblab\local\datasets::site_lang(),
             'starterSql' => $current,
             'language' => $algebra ? 'ra' : 'sql',
             'engine' => $mysql ? 'mysql' : ($er ? 'er' : ($nosql ? 'nosql' : 'sqlite')),
