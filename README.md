@@ -1,5 +1,7 @@
 # DBLab SQL Question Type (`qtype_dblab`)
 
+**Website:** [DBLab on CodeLab Edu](https://codelabedu.com/sqlite-database-lab-moodle) · [playground](https://codelabedu.com/play-dblab) · [free question packs](https://codelabedu.com/packs)
+
 Auto-graded SQLite database question type for Moodle with client-side WASM sandbox and isolated server-side `PDO_SQLITE` verification.
 
 ## Screenshots
