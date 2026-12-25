@@ -72,3 +72,12 @@ Extra keys of the grading options (JSON):
 ## Example question banks
 
 `examples/bp-2/` and `examples/bp-3/` hold Moodle XML banks for the Databases II and III courses (queries, relational algebra, normalisation, DDL objects, routines, practice-account grants). Import them with *Question bank > Import > Moodle XML*. A unit test grades every reference answer against its own question.
+
+## Support the project
+
+This plugin is free and open source, and every feature in it stays free. If it is useful in your teaching, you can support its development:
+
+- [Sponsor on GitHub](https://github.com/sponsors/blagojevicboban)
+- [Donate via PayPal](https://paypal.me/blagojevicboban)
+
+A donation is voluntary. It does not unlock features or buy support. Bug reports and ideas are just as welcome in the issue tracker of this repository.
