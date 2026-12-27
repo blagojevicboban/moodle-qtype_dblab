@@ -97,7 +97,11 @@ class qtype_dblab_edit_form extends question_edit_form {
             get_string('testbuilder', 'qtype_dblab'),
             html_writer::div('', '', ['id' => 'dblab-test-builder-host'])
         );
-        $PAGE->requires->js_call_amd('qtype_dblab/edit', 'init', ['dblab-test-builder-host', 'id_gradingconfig']);
+        $PAGE->requires->js_call_amd(
+            'qtype_dblab/edit',
+            'init',
+            ['dblab-test-builder-host', 'id_gradingconfig', (int) $this->context->id]
+        );
 
         $mform->addElement('textarea', 'gradingconfig', get_string('gradingconfig', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('gradingconfig', PARAM_RAW);
@@ -105,7 +109,7 @@ class qtype_dblab_edit_form extends question_edit_form {
     }
 
     /**
-     * A normalisation question needs a relation and dependencies which can be read.
+     * Validate grading configuration JSON and mode-specific required fields.
      *
      * @param array $data
      * @param array $files
@@ -113,13 +117,40 @@ class qtype_dblab_edit_form extends question_edit_form {
      */
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
-        if (($data['gradingmode'] ?? '') === 'normalization') {
-            $opts = json_decode((string) ($data['gradingconfig'] ?? ''), true);
+        $mode = (string) ($data['gradingmode'] ?? 'select_result');
+        $rawcfg = trim((string) ($data['gradingconfig'] ?? ''));
+        $opts = [];
+        if ($rawcfg !== '') {
+            $decoded = json_decode($rawcfg, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                $errors['gradingconfig'] = get_string('invalidgradingconfig', 'qtype_dblab');
+                return $errors;
+            }
+            $opts = $decoded;
+        }
+
+        $needsref = ['select_result', 'ra_result', 'routine_result', 'grants_state', 'er_model', 'nosql_result', 'nosql_state'];
+        $ref = trim((string) ($data['referencesql'] ?? ''));
+        if (in_array($mode, $needsref, true) && $ref === '') {
+            $errors['referencesql'] = get_string('missingreferencesql', 'qtype_dblab');
+        }
+
+        if ($mode === 'normalization') {
             try {
                 $relation = \qtype_dblab\local\normalize::parse_relation((string) ($opts['relation'] ?? ''));
                 \qtype_dblab\local\normalize::parse_dependencies($relation['attributes'], (string) ($opts['fds'] ?? ''));
             } catch (\InvalidArgumentException $e) {
                 $errors['gradingconfig'] = get_string('invalidnormalization', 'qtype_dblab');
+            }
+        } else if ($mode === 'er_model' && $ref !== '') {
+            $er = json_decode($ref, true);
+            if (!is_array($er) || ($er['schema'] ?? '') !== 'er-v1' || !is_array($er['entities'] ?? null)) {
+                $errors['referencesql'] = get_string('invaliderreference', 'qtype_dblab');
+            }
+        } else if ($mode === 'nosql_result' || $mode === 'nosql_state') {
+            $model = (string) ($opts['model'] ?? '');
+            if (!in_array($model, ['document', 'kv', 'graph'], true)) {
+                $errors['gradingconfig'] = get_string('invalidnosqlmodel', 'qtype_dblab');
             }
         }
         return $errors;

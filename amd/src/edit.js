@@ -14,106 +14,24 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Two-way visual Test Builder controller for the qtype_dblab question editing form.
+ * Thin entry point that lazy-loads the visual Test Builder on the qtype_dblab editing form.
  *
  * @module     qtype_dblab/edit
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Templates from 'core/templates';
 import Notification from 'core/notification';
 
 /**
- * Parse a comma-separated list of SQL clauses into a clean string array.
- *
- * @param {string} raw Comma-separated input
- * @returns {string[]}
- */
-const parseCsvList = (raw) => String(raw || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-/**
- * Mount the visual Test Builder above the gradingconfig JSON textarea with two-way sync.
+ * Mount the visual Test Builder lazily.
  *
  * @param {string} hostId DOM id of the builder container
  * @param {string} textareaId DOM id of the gradingconfig textarea
+ * @param {number} [contextId] Context ID for AJAX test grading
  */
-export const init = (hostId, textareaId) => {
-    const host = document.getElementById(hostId);
-    const textarea = document.getElementById(textareaId);
-    if (!host || !textarea || host.dataset.tbInit === '1') {
-        return;
-    }
-    host.dataset.tbInit = '1';
-
-    Templates.renderForPromise('qtype_dblab/test_builder', {uniqid: hostId}).then(({html, js}) => {
-        Templates.replaceNodeContents(host, html, js);
-
-        const elOrder = host.querySelector('[data-tb="strictRowOrder"]');
-        const elCols = host.querySelector('[data-tb="strictColumnNames"]');
-        const elTol = host.querySelector('[data-tb="floatTolerance"]');
-        const elReq = host.querySelector('[data-tb="requiredClauses"]');
-        const elForb = host.querySelector('[data-tb="forbiddenKeywords"]');
-
-        const syncFromJson = () => {
-            let cfg = {};
-            try {
-                cfg = JSON.parse(textarea.value || '{}') || {};
-            } catch (e) {
-                return;
-            }
-            if (elOrder) {
-                elOrder.checked = Boolean(cfg.strictRowOrder);
-            }
-            if (elCols) {
-                elCols.checked = Boolean(cfg.strictColumnNames);
-            }
-            if (elTol && cfg.floatTolerance !== undefined) {
-                elTol.value = String(cfg.floatTolerance);
-            }
-            if (elReq) {
-                elReq.value = Array.isArray(cfg.requiredClauses) ? cfg.requiredClauses.join(', ') : '';
-            }
-            if (elForb) {
-                elForb.value = Array.isArray(cfg.forbiddenKeywords) ? cfg.forbiddenKeywords.join(', ') : '';
-            }
-        };
-
-        const syncToJson = () => {
-            let cfg = {};
-            try {
-                cfg = JSON.parse(textarea.value || '{}') || {};
-            } catch (e) {
-                cfg = {};
-            }
-            cfg.strictRowOrder = Boolean(elOrder?.checked);
-            cfg.strictColumnNames = Boolean(elCols?.checked);
-            const tol = parseFloat(elTol?.value);
-            cfg.floatTolerance = Number.isFinite(tol) ? tol : 0.01;
-            const req = parseCsvList(elReq?.value);
-            if (req.length) {
-                cfg.requiredClauses = req;
-            } else {
-                delete cfg.requiredClauses;
-            }
-            const forb = parseCsvList(elForb?.value);
-            if (forb.length) {
-                cfg.forbiddenKeywords = forb;
-            } else {
-                delete cfg.forbiddenKeywords;
-            }
-            textarea.value = JSON.stringify(cfg, null, 2);
-        };
-
-        syncFromJson();
-        [elOrder, elCols, elTol, elReq, elForb].forEach((input) => {
-            input?.addEventListener('change', syncToJson);
-            input?.addEventListener('input', syncToJson);
-        });
-        textarea.addEventListener('blur', syncFromJson);
-        return;
-    }).catch(Notification.exception);
+export const init = (hostId, textareaId, contextId = 0) => {
+    import('qtype_dblab/edit-lazy')
+        .then((mod) => mod.init(hostId, textareaId, contextId))
+        .catch(Notification.exception);
 };

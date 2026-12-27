@@ -3,6 +3,20 @@ name: Moodle Plugin CI
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
+  node-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Node tests (JS modules, strings, NoSQL bundles)
+        run: node --test tests/js/*.test.mjs
+
   test:
     runs-on: ubuntu-24.04
 

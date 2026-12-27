@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/SQL-Basics</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>EN 01 - SELECT and WHERE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Display the first name, last name and average grade of all students with <code>avg_grade &gt; 4.5</code>, ordered from highest to lowest average grade.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT first_name, last_name, avg_grade FROM students WHERE avg_grade &gt; 4.5 ORDER BY avg_grade DESC</referencesql>
+    <hiddenseedsql>INSERT INTO students (first_name, last_name, birth_year, avg_grade, class_id) VALUES ('Clara', 'Adams', 2009, 4.88, 1);</hiddenseedsql>
+    <gradingconfig>{"strictRowOrder": true}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>EN 02 - GROUP BY and COUNT</text></name>
+    <questiontext format="html"><text><![CDATA[<p>For each <code>class_id</code>, display the class ID and the number of students in that class.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT class_id, COUNT(*) AS student_count FROM students GROUP BY class_id</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["GROUP BY"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>EN 03 - INNER JOIN (Library)</text></name>
+    <questiontext format="html"><text><![CDATA[<p>List each book title together with its author's name, ordered alphabetically by book title.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT b.title, a.name FROM books b INNER JOIN authors a ON a.id = b.author_id ORDER BY b.title</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"strictRowOrder": true, "requiredClauses": ["JOIN"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>EN 04 - GROUP BY and HAVING</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Find the IDs and average grades of students who have received at least 3 grades in the <code>grades</code> table.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT student_id, AVG(grade) AS avg_g FROM grades GROUP BY student_id HAVING COUNT(*) &gt;= 3</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["GROUP BY", "HAVING"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>EN 05 - DML UPDATE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Increase the number of available copies by 1 for all books published before 1960.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>dml_state</gradingmode>
+    <referencesql>UPDATE books SET available = available + 1 WHERE year &lt; 1960;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"verificationQueries": ["SELECT id, available FROM books ORDER BY id"]}</gradingconfig>
+  </question>
+</quiz>

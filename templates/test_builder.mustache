@@ -17,7 +17,7 @@
 {{!
     @template qtype_dblab/test_builder
 
-    Visual grading options builder synced two-way with the gradingconfig JSON textarea.
+    Contextual visual grading options builder synced two-way with the gradingconfig JSON textarea.
 
     Context variables required for this template:
     * uniqid - Unique DOM id prefix
@@ -28,28 +28,121 @@
     }
 }}
 <div class="card card-body bg-light p-2 mb-2" data-region="dblab-test-builder">
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <div class="form-check form-check-inline mb-0">
-            <input id="{{uniqid}}-order" class="form-check-input" type="checkbox" data-tb="strictRowOrder">
-            <label class="form-check-label small" for="{{uniqid}}-order">{{#str}}tb_strictroworder, qtype_dblab{{/str}}</label>
+    <div data-tb-group="sql">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+            <div class="form-check form-check-inline mb-0">
+                <input id="{{uniqid}}-order" class="form-check-input" type="checkbox" data-tb="strictRowOrder">
+                <label class="form-check-label small" for="{{uniqid}}-order">{{#str}}tb_strictroworder, qtype_dblab{{/str}}</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+                <input id="{{uniqid}}-cols" class="form-check-input" type="checkbox" data-tb="strictColumnNames">
+                <label class="form-check-label small" for="{{uniqid}}-cols">{{#str}}tb_strictcolnames, qtype_dblab{{/str}}</label>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <label class="form-label form-label-sm mb-0" for="{{uniqid}}-tol">{{#str}}tb_floattolerance, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-tol" class="form-control form-control-sm" type="number" step="0.001" min="0" style="width: 5.5rem;" data-tb="floatTolerance" value="0.01">
+            </div>
         </div>
-        <div class="form-check form-check-inline mb-0">
-            <input id="{{uniqid}}-cols" class="form-check-input" type="checkbox" data-tb="strictColumnNames">
-            <label class="form-check-label small" for="{{uniqid}}-cols">{{#str}}tb_strictcolnames, qtype_dblab{{/str}}</label>
-        </div>
-        <div class="d-flex align-items-center gap-1">
-            <label class="form-label form-label-sm mb-0" for="{{uniqid}}-tol">{{#str}}tb_floattolerance, qtype_dblab{{/str}}</label>
-            <input id="{{uniqid}}-tol" class="form-control form-control-sm" type="number" step="0.001" min="0" style="width: 5.5rem;" data-tb="floatTolerance" value="0.01">
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-req">{{#str}}tb_requiredclauses, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-req" class="form-control form-control-sm font-monospace" type="text" data-tb="requiredClauses" placeholder="JOIN, GROUP BY, HAVING">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-forb">{{#str}}tb_forbiddenkeywords, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-forb" class="form-control form-control-sm font-monospace" type="text" data-tb="forbiddenKeywords" placeholder="SELECT *">
+            </div>
         </div>
     </div>
-    <div class="row g-2">
-        <div class="col-md-6">
-            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-req">{{#str}}tb_requiredclauses, qtype_dblab{{/str}}</label>
-            <input id="{{uniqid}}-req" class="form-control form-control-sm font-monospace" type="text" data-tb="requiredClauses" placeholder="JOIN, GROUP BY, HAVING">
+
+    <div data-tb-group="dml" class="d-none">
+        <label class="form-label form-label-sm mb-1" for="{{uniqid}}-vq">{{#str}}tb_verificationqueries, qtype_dblab{{/str}}</label>
+        <textarea id="{{uniqid}}-vq" class="form-control form-control-sm font-monospace" rows="3" data-tb="verificationQueries" placeholder="SELECT COUNT(*) FROM students;"></textarea>
+    </div>
+
+    <div data-tb-group="normalization" class="d-none">
+        <div class="row g-2 mb-2">
+            <div class="col-md-5">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-rel">{{#str}}tb_relation, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-rel" class="form-control form-control-sm font-monospace" type="text" data-tb="relation" placeholder="R(A, B, C)">
+            </div>
+            <div class="col-md-7">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-fds">{{#str}}tb_fds, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-fds" class="form-control form-control-sm font-monospace" type="text" data-tb="fds" placeholder="A -> B; B -> C">
+            </div>
         </div>
-        <div class="col-md-6">
-            <label class="form-label form-label-sm mb-1" for="{{uniqid}}-forb">{{#str}}tb_forbiddenkeywords, qtype_dblab{{/str}}</label>
-            <input id="{{uniqid}}-forb" class="form-control form-control-sm font-monospace" type="text" data-tb="forbiddenKeywords" placeholder="SELECT *">
+        <div class="d-flex flex-wrap gap-3">
+            <div class="form-check form-check-inline mb-0">
+                <input id="{{uniqid}}-ask-keys" class="form-check-input" type="checkbox" data-tb-ask="keys" checked>
+                <label class="form-check-label small" for="{{uniqid}}-ask-keys">{{#str}}answer_keys, qtype_dblab{{/str}}</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+                <input id="{{uniqid}}-ask-nf" class="form-check-input" type="checkbox" data-tb-ask="nf" checked>
+                <label class="form-check-label small" for="{{uniqid}}-ask-nf">{{#str}}answer_nf, qtype_dblab{{/str}}</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+                <input id="{{uniqid}}-ask-dec" class="form-check-input" type="checkbox" data-tb-ask="decomposition" checked>
+                <label class="form-check-label small" for="{{uniqid}}-ask-dec">{{#str}}answer_decomposition, qtype_dblab{{/str}}</label>
+            </div>
         </div>
+    </div>
+
+    <div data-tb-group="nosql" class="d-none">
+        <div class="row g-2 mb-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-nmodel">{{#str}}tb_nosqlmodel, qtype_dblab{{/str}}</label>
+                <select id="{{uniqid}}-nmodel" class="form-select form-select-sm" data-tb="nosqlModel">
+                    <option value="document">document (MongoDB)</option>
+                    <option value="kv">kv (Redis)</option>
+                    <option value="graph">graph (Cypher)</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-nds">{{#str}}tb_nosqldataset, qtype_dblab{{/str}}</label>
+                <input id="{{uniqid}}-nds" class="form-control form-control-sm font-monospace" type="text" data-tb="nosqlDataset" placeholder="school_doc">
+            </div>
+            <div class="col-md-3">
+                <div class="form-check mb-1">
+                    <input id="{{uniqid}}-norder" class="form-check-input" type="checkbox" data-tb="nosqlIgnoreOrder">
+                    <label class="form-check-label small" for="{{uniqid}}-norder">{{#str}}tb_ignoreroworder, qtype_dblab{{/str}}</label>
+                </div>
+            </div>
+        </div>
+        <div class="row g-2" data-tb-sub="nosql-calls">
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-ncalls">{{#str}}tb_calls, qtype_dblab{{/str}}</label>
+                <textarea id="{{uniqid}}-ncalls" class="form-control form-control-sm font-monospace" rows="2" data-tb="nosqlCalls"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-nhcalls">{{#str}}tb_hiddencalls, qtype_dblab{{/str}}</label>
+                <textarea id="{{uniqid}}-nhcalls" class="form-control form-control-sm font-monospace" rows="2" data-tb="nosqlHiddenCalls"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div data-tb-group="routine" class="d-none">
+        <div class="form-check mb-2">
+            <input id="{{uniqid}}-rorder" class="form-check-input" type="checkbox" data-tb="routineIgnoreOrder">
+            <label class="form-check-label small" for="{{uniqid}}-rorder">{{#str}}tb_ignoreroworder, qtype_dblab{{/str}}</label>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-rcalls">{{#str}}tb_calls, qtype_dblab{{/str}}</label>
+                <textarea id="{{uniqid}}-rcalls" class="form-control form-control-sm font-monospace" rows="2" data-tb="routineCalls"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm mb-1" for="{{uniqid}}-rhcalls">{{#str}}tb_hiddencalls, qtype_dblab{{/str}}</label>
+                <textarea id="{{uniqid}}-rhcalls" class="form-control form-control-sm font-monospace" rows="2" data-tb="routineHiddenCalls"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div data-tb-group="jsononly" class="d-none small text-muted">
+        {{#str}}tb_jsononlyhint, qtype_dblab{{/str}}
+    </div>
+
+    <div class="border-top mt-2 pt-2 d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-tb="test-btn">{{#str}}tb_testgrading, qtype_dblab{{/str}}</button>
+        <span class="small" data-tb="test-result" role="status" aria-live="polite"></span>
     </div>
 </div>

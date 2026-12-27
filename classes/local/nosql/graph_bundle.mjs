@@ -677,9 +677,33 @@ class Parser {
   }
  }
  matchClause(optional) {
-  const patterns = this.listOf(() => this.pattern());
+  const patterns = this.listOf(() => this.matchPatternItem());
   const where = this.acceptKw('WHERE') ? this.expr() : null;
   return {kind: 'MATCH', optional, patterns, where};
+ }
+ matchPatternItem() {
+  let pathAlias = null;
+  if (this.peek() && this.peek().t === 'id' && this.isP('=', 1)) {
+   pathAlias = this.name();
+   this.expectP('=');
+  }
+  let shortest = null;
+  if (this.acceptKw('SHORTESTPATH')) {
+   shortest = 'one';
+  } else if (this.acceptKw('ALLSHORTESTPATHS')) {
+   shortest = 'all';
+  }
+  if (shortest) {
+   this.expectP('(');
+   const pat = this.pattern();
+   this.expectP(')');
+   if (pat.rels.length !== 1) {
+    throw fail('SyntaxError: shortestPath() requires a single relationship pattern');
+   }
+   return {...pat, pathAlias, shortest};
+  }
+  const pat = this.pattern();
+  return pathAlias ? {...pat, pathAlias} : pat;
  }
  listOf(fn) {
   const out = [fn()];
@@ -1010,6 +1034,7 @@ const parseCypher = (text) => {
 };
 const isNode = (v) => v !== null && typeof v === 'object' && v.kind === 'node';
 const isRel = (v) => v !== null && typeof v === 'object' && v.kind === 'rel';
+const isPath = (v) => v !== null && typeof v === 'object' && v.kind === 'path';
 const formatCell = (v) => {
  if (v === null || v === undefined) {
   return 'null';
@@ -1022,6 +1047,9 @@ const formatCell = (v) => {
  if (isRel(v)) {
   const props = Object.keys(v.props).length ? ` ${formatCell(v.props)}` : '';
   return `[:${v.type}${props}]`;
+ }
+ if (isPath(v)) {
+  return v.nodes.map((n, i) => (i < v.rels.length ? `${formatCell(n)}-${formatCell(v.rels[i])}-` : formatCell(n))).join('');
  }
  if (typeof v === 'string') {
   return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
@@ -1088,12 +1116,20 @@ const str = (v, name) => {
  return v;
 };
 const mathFn = (name, fn) => (a) => (numberOrNull(a[0], name) === null ? null : fn(a[0]));
+const pathOrLen = (v) => {
+ if (v === null) {
+  return null;
+ }
+ return isPath(v) ? v.rels.length : v.length;
+};
 const SCALARS = {
  id: (a) => (isNode(a[0]) || isRel(a[0]) ? a[0].id : null),
  labels: (a) => (isNode(a[0]) ? [...a[0].labels] : null),
  type: (a) => (isRel(a[0]) ? a[0].type : null),
- size: (a) => (a[0] === null ? null : a[0].length),
- length: (a) => (a[0] === null ? null : a[0].length),
+ size: (a) => pathOrLen(a[0]),
+ length: (a) => pathOrLen(a[0]),
+ nodes: (a) => (isPath(a[0]) ? [...a[0].nodes] : null),
+ relationships: (a) => (isPath(a[0]) ? [...a[0].rels] : null),
  tolower: (a) => str(a[0], 'toLower')?.toLowerCase() ?? null,
  toupper: (a) => str(a[0], 'toUpper')?.toUpperCase() ?? null,
  trim: (a) => str(a[0], 'trim')?.trim() ?? null,
@@ -1488,19 +1524,81 @@ class GraphDatabase {
    }
   }
  }
+ * bfsShortest(start, endSpec, spec, row, all) {
+  const queue = [{node: start, nodes: [start], rels: [], seen: new Set([start.id])}];
+  const minLenByEnd = new Map();
+  while (queue.length) {
+   const cur = queue.shift();
+   const depth = cur.rels.length;
+   if (depth >= spec.min) {
+    const clash = endSpec.alias && endSpec.alias in row && row[endSpec.alias]?.id !== cur.node.id;
+    if (!clash && this.nodeOk(cur.node, endSpec, row)) {
+     const best = minLenByEnd.get(cur.node.id);
+     if (best === undefined || (all && depth === best)) {
+      minLenByEnd.set(cur.node.id, depth);
+      yield {end: cur.node, nodes: cur.nodes, rels: cur.rels};
+     }
+    }
+   }
+   if (depth >= spec.max) {
+    continue;
+   }
+   const usedRels = new Set(cur.rels.map((r) => r.id));
+   for (const [r, other] of this.hops(cur.node, spec, usedRels)) {
+    if (cur.seen.has(other.id) || !this.relOk(r, spec, row)) {
+     continue;
+    }
+    const nextSeen = new Set(cur.seen);
+    nextSeen.add(other.id);
+    queue.push({node: other, nodes: [...cur.nodes, other], rels: [...cur.rels, r], seen: nextSeen});
+   }
+  }
+ }
+ * matchShortest(pattern, row) {
+  const [first, endSpec] = pattern.nodes;
+  const spec = pattern.rels[0];
+  const starts = first.alias && first.alias in row ? [row[first.alias]] : [...this.nodes.values()];
+  for (const start of starts) {
+   if (!start || !this.nodeOk(start, first, row)) {
+    continue;
+   }
+   const bound = first.alias ? {...row, [first.alias]: start} : {...row};
+   for (const hit of this.bfsShortest(start, endSpec, spec, bound, pattern.shortest === 'all')) {
+    const next = {...bound};
+    if (endSpec.alias) {
+     next[endSpec.alias] = hit.end;
+    }
+    if (spec.alias) {
+     next[spec.alias] = spec.varLength ? hit.rels : hit.rels[0];
+    }
+    if (pattern.pathAlias) {
+     next[pattern.pathAlias] = {kind: 'path', nodes: hit.nodes, rels: hit.rels};
+    }
+    yield next;
+   }
+  }
+ }
  * matchPattern(pattern, row) {
+  if (pattern.shortest) {
+   yield * this.matchShortest(pattern, row);
+   return;
+  }
   const first = pattern.nodes[0];
   const starts = first.alias && first.alias in row ? [row[first.alias]] : [...this.nodes.values()];
   for (const start of starts) {
    if (start && this.nodeOk(start, first, row)) {
     const bound = first.alias ? {...row, [first.alias]: start} : {...row};
-    yield * this.extend(pattern, 0, start, bound, new Set());
+    yield * this.extend(pattern, 0, start, bound, new Set(), [start], []);
    }
   }
  }
- * extend(pattern, idx, node, row, used) {
+ * extend(pattern, idx, node, row, used, pathNodes = [], pathRels = []) {
   if (idx === pattern.rels.length) {
-   yield row;
+   if (pattern.pathAlias) {
+    yield {...row, [pattern.pathAlias]: {kind: 'path', nodes: pathNodes, rels: pathRels}};
+   } else {
+    yield row;
+   }
    return;
   }
   const spec = pattern.rels[idx];
@@ -1518,8 +1616,14 @@ class GraphDatabase {
    if (spec.alias) {
     next[spec.alias] = spec.varLength ? trail : trail[0];
    }
+   const nextNodes = [...pathNodes];
+   let cur = node;
+   for (const r of trail) {
+    cur = this.nodes.get(r.from === cur.id ? r.to : r.from);
+    nextNodes.push(cur);
+   }
    trail.forEach((r) => used.add(r.id));
-   yield * this.extend(pattern, idx + 1, other, next, used);
+   yield * this.extend(pattern, idx + 1, other, next, used, nextNodes, [...pathRels, ...trail]);
    trail.forEach((r) => used.delete(r.id));
   }
  }

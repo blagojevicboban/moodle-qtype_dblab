@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-NoSQL</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>NoSQL 01 - MongoDB find and sort</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Find all students in <code>students</code> whose <code>avg_grade</code> is at least 4.6, returning only <code>name</code> and <code>avg_grade</code> (without <code>_id</code>), sorted by <code>avg_grade</code> descending.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>nosql_result</gradingmode>
+    <referencesql>db.students.find({avg_grade: {$gte: 4.6}}, {_id: 0, name: 1, avg_grade: 1}).sort({avg_grade: -1})</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"model": "document", "dataset": "school_doc", "ignoreRowOrder": false}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NoSQL 02 - MongoDB deleteMany (state)</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Remove all students from <code>students</code> whose <code>avg_grade</code> is below 4.0.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>nosql_state</gradingmode>
+    <referencesql>db.students.deleteMany({avg_grade: {$lt: 4.0}})</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"model": "document", "dataset": "school_doc", "calls": ["db.students.countDocuments()"], "hiddenCalls": ["db.students.find({avg_grade: {$lt: 4.0}}).count()"], "ignoreRowOrder": true}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NoSQL 03 - Redis ZREVRANGE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Return the top 3 entries with scores from the sorted set <code>leaderboard</code> in descending order.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>nosql_result</gradingmode>
+    <referencesql>ZREVRANGE leaderboard 0 2 WITHSCORES</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"model": "kv", "dataset": "leaderboard", "ignoreRowOrder": false}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NoSQL 04 - Cypher MATCH and RETURN</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Return the names of all <code>Person</code> nodes ordered alphabetically.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>nosql_result</gradingmode>
+    <referencesql>MATCH (p:Person) RETURN p.name ORDER BY p.name</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"model": "graph", "dataset": "social_network", "ignoreRowOrder": false}</gradingconfig>
+  </question>
+</quiz>

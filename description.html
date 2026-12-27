@@ -8,13 +8,11 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>What's new in 1.4.1</strong></p>
+<p><strong>What's new in 1.5.0</strong></p>
 <ul>
-<li><strong>Moodle XML:</strong> questions keep the spaces and line breaks of code and HTML when they are exported and imported.</li>
-</ul>
-<p><strong>What was new in 1.4.0</strong></p>
-<ul>
-<li><strong>English sample databases:</strong> questions can use the English version of every built-in database. A new question gets the language set for DBLab; existing questions keep theirs.</li>
+<li><strong>Contextual Test Builder &amp; Test grading:</strong> the question form adapts to SQL, DML, normalization, NoSQL and MariaDB routine modes, validates grading JSON and references before saving, and lets teachers test grading with one click.</li>
+<li><strong>English &amp; NoSQL question banks:</strong> added ready-to-import Moodle XML banks (<code>examples/en/</code> and <code>examples/nosql/</code>) and updated NoSQL grading bundles.</li>
+<li><strong>Faster loading:</strong> lazy-loaded editing form and DBLab workspaces (requires <code>filter_dblab</code> 1.9.0+).</li>
 </ul>
 
 <p><strong>Key features</strong></p>
@@ -28,15 +26,16 @@
 
 <p><strong>The DBLab plugins</strong></p>
 <ul>
-<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) &#8212; renders interactive SQLite, MariaDB/MySQL and conceptual ER labs in Moodle content.</li>
+<li><strong>DBLab Viewer</strong> (<code>filter_dblab</code>) &#8212; renders interactive SQLite, MariaDB/MySQL, NoSQL and conceptual ER labs in Moodle content.</li>
 <li><strong>DBLab for TinyMCE</strong> (<code>tiny_dblab</code>) &#8212; TinyMCE dialog to insert and edit DBLab blocks.</li>
 <li><strong>DBLab SQL question type</strong> (<code>qtype_dblab</code>) &#8212; auto-graded database quiz questions <em>(this plugin)</em>.</li>
+<li><strong>DBLab assignment submission</strong> (<code>assignsubmission_dblab</code>) &#8212; lets students submit SQL, relational algebra, MariaDB, NoSQL or Chen ER work as a Moodle Assignment, runnable directly in the grader.</li>
 </ul>
 
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3, PHP 8.2+.</li>
-<li>Required dependency: <code>filter_dblab</code> 1.8.0+.</li>
+<li>Required dependency: <code>filter_dblab</code> 1.9.0+.</li>
 <li>Recommended PHP extension: <code>pdo_sqlite</code> (checked on install and admin settings).</li>
 <li>Optional: <code>tiny_codelab</code> with a configured runner for <code>routine_result</code>, <code>grants_state</code> and NoSQL questions.</li>
 </ul>

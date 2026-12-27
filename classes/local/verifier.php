@@ -131,75 +131,7 @@ class verifier {
      * @return array{match: bool, reason: string}
      */
     public static function compare_results(array $expected, array $actual, array $opts = []): array {
-        $strictorder = !empty($opts['strictRowOrder']);
-        $strictcols = !empty($opts['strictColumnNames']);
-        $tol = isset($opts['floatTolerance']) ? (float) $opts['floatTolerance'] : 0.01;
-
-        $expcols = array_map('strtolower', $expected['columns'] ?? []);
-        $actcols = array_map('strtolower', $actual['columns'] ?? []);
-        if (count($expcols) !== count($actcols)) {
-            return ['match' => false, 'reason' => 'column_count_mismatch'];
-        }
-        if ($strictcols && $expcols !== $actcols) {
-            return ['match' => false, 'reason' => 'column_names_mismatch'];
-        }
-
-        $exprows = $expected['rows'] ?? [];
-        $actrows = $actual['rows'] ?? [];
-        if (count($exprows) !== count($actrows)) {
-            return ['match' => false, 'reason' => 'row_count_mismatch'];
-        }
-
-        $normrow = function (array $row): array {
-            return array_map(fn($v) => $v === null ? null : (is_numeric($v) ? (float) $v : trim((string) $v)), $row);
-        };
-        $expnorm = array_map($normrow, $exprows);
-        $actnorm = array_map($normrow, $actrows);
-
-        $roweq = function (array $a, array $b) use ($tol): bool {
-            if (count($a) !== count($b)) {
-                return false;
-            }
-            for ($i = 0; $i < count($a); $i++) {
-                if ($a[$i] === null || $b[$i] === null) {
-                    if ($a[$i] !== $b[$i]) {
-                        return false;
-                    }
-                } else if (is_float($a[$i]) && is_float($b[$i])) {
-                    if (abs($a[$i] - $b[$i]) > $tol) {
-                        return false;
-                    }
-                } else if ((string) $a[$i] !== (string) $b[$i]) {
-                    return false;
-                }
-            }
-            return true;
-        };
-
-        if ($strictorder) {
-            for ($i = 0; $i < count($expnorm); $i++) {
-                if (!$roweq($expnorm[$i], $actnorm[$i])) {
-                    return ['match' => false, 'reason' => 'row_mismatch:' . ($i + 1)];
-                }
-            }
-            return ['match' => true, 'reason' => ''];
-        }
-
-        $used = [];
-        foreach ($expnorm as $er) {
-            $found = false;
-            foreach ($actnorm as $idx => $ar) {
-                if (!isset($used[$idx]) && $roweq($er, $ar)) {
-                    $used[$idx] = true;
-                    $found = true;
-                    break;
-                }
-            }
-            if (!$found) {
-                return ['match' => false, 'reason' => 'row_set_mismatch'];
-            }
-        }
-        return ['match' => true, 'reason' => ''];
+        return result_diff::compare($expected, $actual, $opts);
     }
 
     /**

@@ -2,6 +2,20 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.5.0] - 2026-12-27
+
+### Added
+- Contextual visual Test Builder in the question editing form supporting SQL/RA, DML, Normalization, NoSQL and MariaDB routine modes.
+- "Test grading" button in the question editing form backed by the new `qtype_dblab_test_grading` AJAX external service.
+- Full form validation for `gradingconfig` JSON, required `referencesql`, `er-v1` ER references and NoSQL `model`.
+- English SQL (`examples/en/sql-basics.xml`) and NoSQL (`examples/nosql/nosql.xml`) Moodle XML question banks.
+- Node unit tests (`tests/js/edit_attempt.test.mjs`) and CI job checking JS lazy imports, strings and NoSQL bundles.
+
+### Changed
+- Lazy-load `edit-lazy.js` and `filter_dblab` workspaces in `attempt.js` (requires `filter_dblab` 1.9.0).
+- Regenerated NoSQL grading bundles with positional `$`, `$lookup` pipeline, `$graphLookup` and Cypher `shortestPath`.
+- Extracted tabular result comparison into `qtype_dblab\local\result_diff`.
+
 ## [1.4.1] - 2026-12-25
 
 - Import of Moodle XML: white space between two characters that need escaping (for example a space between `&` and `<`, or a line break between two HTML tags) was lost. The export now writes every field in a `<text>` element. Files of earlier versions can still be imported, without PHP warnings.

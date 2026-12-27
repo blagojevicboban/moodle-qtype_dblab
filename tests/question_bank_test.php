@@ -69,9 +69,13 @@ final class question_bank_test extends \advanced_testcase {
                     $this->assertNotEmpty(json_decode($cfg['gradingconfig'], true)['relation'] ?? '', $name);
                 } else if ($mode === 'db_tests') {
                     $this->assertNotEmpty(json_decode($cfg['gradingconfig'], true)['broken'] ?? [], $name);
-                } else if (in_array($mode, ['routine_result', 'grants_state'], true)) {
+                } else if (in_array($mode, ['routine_result', 'grants_state', 'nosql_result', 'nosql_state'], true)) {
                     // These run on the CodeLab runner: only the configuration is checked here.
                     $this->assertNotEmpty($cfg['referencesql'], $name);
+                    if ($mode === 'nosql_result' || $mode === 'nosql_state') {
+                        $opts = json_decode($cfg['gradingconfig'], true);
+                        $this->assertContains($opts['model'] ?? '', ['document', 'kv', 'graph'], $name);
+                    }
                 } else {
                     $res = verifier::grade($cfg, $cfg['referencesql']);
                     $this->assertTrue($res['passed'], $name . ' - ' . $res['message']);

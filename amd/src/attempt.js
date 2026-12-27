@@ -22,10 +22,6 @@
  */
 
 import Notification from 'core/notification';
-import {mountWorkspace} from 'filter_dblab/ui/workspace';
-import {mountServerWorkspace} from 'filter_dblab/ui/server_workspace';
-import {mountErEditor} from 'filter_dblab/ui/er_editor';
-import {mountNosqlWorkspace} from 'filter_dblab/ui/nosql_workspace';
 
 /**
  * The model stored in the answer field, or null.
@@ -63,16 +59,22 @@ export const init = ({hostId, inputId, config, sqljsBase, contextid = 0}) => {
     if (config.engine === 'er') {
         // The answer is the model itself; the editor tells every change.
         const start = parseJson(hiddenInput.value);
-        mountErEditor(host, {...config, model: start}, (model) => {
-            hiddenInput.value = JSON.stringify(model);
-        }).catch(Notification.exception);
+        import('filter_dblab/ui/er_editor-lazy')
+            .then(({mountErEditor}) => mountErEditor(host, {...config, model: start}, (model) => {
+                hiddenInput.value = JSON.stringify(model);
+            }))
+            .catch(Notification.exception);
         return;
     }
     const mounters = {
-        mysql: () => mountServerWorkspace(host, config, contextid),
-        nosql: () => mountNosqlWorkspace(host, config),
+        mysql: () => import('filter_dblab/ui/server_workspace-lazy')
+            .then(({mountServerWorkspace}) => mountServerWorkspace(host, config, contextid)),
+        nosql: () => import('filter_dblab/ui/nosql_workspace-lazy')
+            .then(({mountNosqlWorkspace}) => mountNosqlWorkspace(host, config)),
     };
-    const mounted = (mounters[config.engine] ?? (() => mountWorkspace(host, config, sqljsBase)))();
+    const fallback = () => import('filter_dblab/ui/workspace-lazy')
+        .then(({mountWorkspace}) => mountWorkspace(host, config, sqljsBase));
+    const mounted = (mounters[config.engine] ?? fallback)();
     mounted.then(() => {
         const editor = host.querySelector('[data-region="sql-input"]');
         if (!editor) {
