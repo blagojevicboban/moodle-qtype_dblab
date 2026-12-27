@@ -66,12 +66,15 @@ Extra keys of the grading options (JSON):
 
 - Moodle 4.5 to 5.3, PHP 8.2+
 - Required dependency: `filter_dblab` 1.8.0+ (`2026122200`)
-- Recommended PHP extension: `pdo_sqlite` (checked on install and admin settings)
+- Recommended PHP extension: `pdo_sqlite`, for the web server and for the command line PHP (checked on install and admin settings)
+- SQLite answers are graded in a separate PHP command line process. The plugin finds the program by itself; if it does not,
+  set *Site administration > Server > System paths > Path to PHP CLI*. An answer which the server cannot grade is marked as
+  *Requires grading*
 - Optional: `tiny_codelab` with a configured SQL runner for `routine_result`, `grants_state` and NoSQL questions (a runner with JavaScript)
 
 ## Example question banks
 
-`examples/bp-2/` and `examples/bp-3/` hold Moodle XML banks for the Databases II and III courses (queries, relational algebra, normalisation, DDL objects, routines, practice-account grants). Import them with *Question bank > Import > Moodle XML*. A unit test grades every reference answer against its own question.
+`examples/bp-2/` and `examples/bp-3/` hold Moodle XML banks for the Databases II and III courses (queries, relational algebra, normalisation, DDL objects, routines, practice-account grants). `examples/en/` holds the English banks on the same topics, with the English datasets, and `examples/nosql/` a NoSQL bank. Import them with *Question bank > Import > Moodle XML*. A unit test grades every reference answer against its own question.
 
 ## Support the project
 

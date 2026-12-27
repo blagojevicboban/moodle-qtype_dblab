@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Changing data</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>DML 01 - INSERT</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Add the subject <code>Artificial Intelligence</code> with 74 hours to the table <code>subjects</code>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>dml_state</gradingmode>
+    <referencesql>INSERT INTO subjects (name, hours) VALUES ('Artificial Intelligence', 74);</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"verificationQueries": ["SELECT name, hours FROM subjects ORDER BY name"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>DML 02 - UPDATE with a condition</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Raise the salary of all employees of the department with <code>id</code> 1 by 10 percent.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>company</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>dml_state</gradingmode>
+    <referencesql>UPDATE employees SET salary = salary * 1.1 WHERE department_id = 1;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"verificationQueries": ["SELECT id, ROUND(salary, 2) AS salary FROM employees ORDER BY id"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>DML 03 - DELETE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Delete all visits before 1 November 2026.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>hospital</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>dml_state</gradingmode>
+    <referencesql>DELETE FROM visits WHERE visit_date &lt; '2026-11-01';</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"verificationQueries": ["SELECT id, visit_date FROM visits ORDER BY id"]}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/DDL and objects</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>DDL 01 - CREATE TABLE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Create the table <code>reviews</code> with the columns <code>id</code> (primary key), <code>book_id</code> (required, foreign key to <code>books</code>) and <code>stars</code> (required).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE TABLE reviews (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, stars INTEGER NOT NULL, FOREIGN KEY (book_id) REFERENCES books(id));</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedTables": [{"name": "reviews", "columns": [{"name": "id", "pk": true}, {"name": "book_id", "notNull": true}, {"name": "stars", "notNull": true}], "foreignKeys": [{"column": "book_id", "refTable": "books"}]}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Index 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Create an index on the columns <code>last_name</code> and <code>first_name</code> of the table <code>students</code>, in this order.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE INDEX idx_students_name ON students (last_name, first_name);</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedTables": [{"name": "students", "indexes": [{"columns": ["last_name", "first_name"]}]}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>View 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Create the view <code>v_students</code> with the columns <code>first_name</code> and <code>avg_grade</code> of the table <code>students</code>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE VIEW v_students AS SELECT first_name, avg_grade FROM students;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedViews": [{"name": "v_students", "columns": ["first_name", "avg_grade"]}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Trigger 01 - INSTEAD OF</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Create the view <code>v_students</code> (<code>id</code>, <code>first_name</code>, <code>avg_grade</code>) and an INSTEAD OF UPDATE trigger on it which changes the average grade in the table <code>students</code>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ddl_schema</gradingmode>
+    <referencesql>CREATE VIEW v_students AS SELECT id, first_name, avg_grade FROM students; CREATE TRIGGER t_v_students INSTEAD OF UPDATE OF avg_grade ON v_students BEGIN UPDATE students SET avg_grade = NEW.avg_grade WHERE id = OLD.id; END;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"expectedViews": [{"name": "v_students", "columns": ["id", "first_name", "avg_grade"]}], "expectedTriggers": [{"table": "v_students", "timing": "INSTEAD OF", "event": "UPDATE"}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Database tests 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>The table <code>item(id, name, quantity)</code> has a key, a required name and a quantity above zero. Write unit tests (<code>-- test:</code>, <code>-- expect error</code>, <code>-- check:</code>, <code>-- rows:</code>) which catch every variant of the schema with one of these three rules left out.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL CHECK (quantity &gt; 0));
+INSERT INTO item VALUES (1, 'pencil', 5);</customschemasql>
+    <startersql>-- test: quantity zero is refused
+INSERT INTO item VALUES (2, 'notebook', 0);
+-- expect error
+</startersql>
+    <gradingmode>db_tests</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"broken": ["CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL);\nINSERT INTO item VALUES (1, 'pencil', 5);", "CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER NOT NULL CHECK (quantity &gt; 0));\nINSERT INTO item VALUES (1, 'pencil', 5);", "CREATE TABLE item (id INTEGER, name TEXT NOT NULL, quantity INTEGER NOT NULL CHECK (quantity &gt; 0));\nINSERT INTO item VALUES (1, 'pencil', 5);"]}</gradingconfig>
+  </question>
+</quiz>

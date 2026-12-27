@@ -9,12 +9,20 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@v4
 
+      - name: Check out filter_dblab, the source of the generated files
+        uses: actions/checkout@v4
+        with:
+          repository: blagojevicboban/moodle-filter_dblab
+          path: filter_dblab
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Node tests (JS modules, strings, NoSQL bundles)
+      - name: Node tests (JS modules, strings, freshness of the generated files)
+        env:
+          FILTER_DBLAB: ${{ github.workspace }}/filter_dblab
         run: node --test tests/js/*.test.mjs
 
   test:
@@ -119,3 +127,17 @@ jobs:
       - name: PHPUnit tests
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpunit --fail-on-warning
+
+      - name: Behat features
+        id: behat
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci behat --profile chrome
+
+      - name: Upload Behat Faildump
+        if: ${{ failure() && steps.behat.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Behat Faildump (${{ join(matrix.*, ', ') }})
+          path: ${{ github.workspace }}/moodledata/behat_dump
+          retention-days: 7
+          if-no-files-found: ignore

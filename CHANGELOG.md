@@ -2,6 +2,20 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.6.0] - 2026-12-27
+
+### Fixed
+- Questions graded with SQLite got no marks on servers where PHP runs as PHP-FPM or as an Apache module, because the verifier was started with the web server's PHP program. It now uses the *Path to PHP CLI* of the site administration, or the PHP command line program next to the PHP of the web server.
+- When the server cannot grade (the verifier does not start, `pdo_sqlite` is missing, or the CodeLab runner is not available or busy) the answer is marked as *Requires grading* and is not counted as wrong. The teacher can grade it, or regrade the attempt later.
+- The setting *Allow in-process grading fallback* works: without `proc_open` the grading stopped with an error even when it was on.
+
+### Added
+- English question banks: queries, relational algebra and normalization, data changes and database objects, ER model, MariaDB routines and grants (`examples/en/`).
+- Behat scenarios of a quiz attempt, PHPUnit tests of attempts, and a CI check that the NoSQL engine and the datasets are the ones of `filter_dblab`.
+
+### Changed
+- The SQLite job and the process which runs it are classes of their own (`sqlite_job`, `sqlite_process`).
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

@@ -8,11 +8,11 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>What's new in 1.5.0</strong></p>
+<p><strong>What's new in 1.6.0</strong></p>
 <ul>
-<li><strong>Contextual Test Builder &amp; Test grading:</strong> the question form adapts to SQL, DML, normalization, NoSQL and MariaDB routine modes, validates grading JSON and references before saving, and lets teachers test grading with one click.</li>
-<li><strong>English &amp; NoSQL question banks:</strong> added ready-to-import Moodle XML banks (<code>examples/en/</code> and <code>examples/nosql/</code>) and updated NoSQL grading bundles.</li>
-<li><strong>Faster loading:</strong> lazy-loaded editing form and DBLab workspaces (requires <code>filter_dblab</code> 1.9.0+).</li>
+<li><strong>Important fix for PHP-FPM and Apache servers:</strong> questions graded with SQLite got no marks there, because the verifier could not start. Attempts graded before the update can be regraded.</li>
+<li><strong>No lost marks:</strong> when the server cannot grade, the answer waits as <em>Requires grading</em> and is not counted as wrong.</li>
+<li><strong>English question banks:</strong> queries, relational algebra, normalization, data changes, database objects, ER model, MariaDB routines and grants, ready to import from <code>examples/en/</code>.</li>
 </ul>
 
 <p><strong>Key features</strong></p>

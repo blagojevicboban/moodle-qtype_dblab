@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Functions and procedures</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Function 01</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write the function <code>add_two(a INT, b INT)</code> which returns the sum of two numbers (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>routine_result</gradingmode>
+    <referencesql>CREATE FUNCTION add_two(a INT, b INT) RETURNS INT DETERMINISTIC RETURN a + b;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"calls": ["SELECT add_two(2, 3);"], "hiddenCalls": ["SELECT add_two(0, 5)", "SELECT add_two(-4, 4)"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Function 02 - a query inside</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write the function <code>books_above(p DECIMAL(8,2))</code> which returns the number of books with a price above <code>p</code> (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE book (id INT PRIMARY KEY, title VARCHAR(80), price DECIMAL(8,2));
+INSERT INTO book VALUES (1,'The Damned Yard',900.00),(2,'Migrations',1200.00);
+CREATE TABLE member (id INT PRIMARY KEY, name VARCHAR(50));
+INSERT INTO member VALUES (1,'Mia');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>routine_result</gradingmode>
+    <referencesql>CREATE FUNCTION books_above(p DECIMAL(8,2)) RETURNS INT READS SQL DATA RETURN (SELECT COUNT(*) FROM book WHERE price &gt; p);</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"calls": ["SELECT books_above(1000);"], "hiddenCalls": ["SELECT books_above(0)", "SELECT books_above(1200)"]}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Access rights</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>Grants 01 - one column</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Give the account <code>ana</code> the right to read only the column <code>title</code> of the table <code>book</code> (MariaDB). The account <code>marko</code> must not read anything.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE book (id INT PRIMARY KEY, title VARCHAR(80), price DECIMAL(8,2));
+INSERT INTO book VALUES (1,'The Damned Yard',900.00),(2,'Migrations',1200.00);
+CREATE TABLE member (id INT PRIMARY KEY, name VARCHAR(50));
+INSERT INTO member VALUES (1,'Mia');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT (title) ON book TO ana;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT title FROM book;"}], "hiddenChecks": [{"as": "ana", "sql": "SELECT price FROM book"}, {"as": "ana", "sql": "SELECT * FROM book"}, {"as": "marko", "sql": "SELECT title FROM book"}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Grants 02 - read and write</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Give the account <code>marko</code> the right to read and to insert rows in the table <code>member</code>, but not to delete them (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE book (id INT PRIMARY KEY, title VARCHAR(80), price DECIMAL(8,2));
+INSERT INTO book VALUES (1,'The Damned Yard',900.00),(2,'Migrations',1200.00);
+CREATE TABLE member (id INT PRIMARY KEY, name VARCHAR(50));
+INSERT INTO member VALUES (1,'Mia');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT, INSERT ON member TO marko;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "marko", "sql": "SELECT * FROM member;"}, {"as": "marko", "sql": "INSERT INTO member VALUES (9,'Peter');"}], "hiddenChecks": [{"as": "marko", "sql": "DELETE FROM member WHERE id = 1"}, {"as": "ana", "sql": "SELECT * FROM member"}, {"as": "marko", "sql": "SELECT * FROM book"}]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Grants 03 - REVOKE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Give the account <code>ana</code> the rights to read and to insert rows in the table <code>member</code>, then take the right to insert away (REVOKE). In the end <code>ana</code> may only read the table <code>member</code> (MariaDB).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset></dataset>
+    <customschemasql>CREATE TABLE book (id INT PRIMARY KEY, title VARCHAR(80), price DECIMAL(8,2));
+INSERT INTO book VALUES (1,'The Damned Yard',900.00),(2,'Migrations',1200.00);
+CREATE TABLE member (id INT PRIMARY KEY, name VARCHAR(50));
+INSERT INTO member VALUES (1,'Mia');</customschemasql>
+    <startersql></startersql>
+    <gradingmode>grants_state</gradingmode>
+    <referencesql>GRANT SELECT, INSERT ON member TO ana;
+REVOKE INSERT ON member FROM ana;</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT * FROM member;"}], "hiddenChecks": [{"as": "ana", "sql": "INSERT INTO member VALUES (9,'Peter')"}, {"as": "marko", "sql": "SELECT * FROM member"}]}</gradingconfig>
+  </question>
+</quiz>

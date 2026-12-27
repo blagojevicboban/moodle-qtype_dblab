@@ -32,8 +32,8 @@ namespace qtype_dblab\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class verifier {
-    /** @var float Hard timeout in seconds per worker execution. */
-    private const QUERY_TIMEOUT_SEC = 2.0;
+    /** @var string Why the worker could not run in this grading, empty when it could. */
+    private static string $workerfailure = '';
 
     /**
      * Check whether the server can run isolated SQLite grading.
@@ -44,7 +44,7 @@ class verifier {
         if (!extension_loaded('pdo_sqlite')) {
             return ['available' => false, 'reason' => 'pdo_sqlite'];
         }
-        if (!function_exists('proc_open') && !get_config('qtype_dblab', 'allowinprocess')) {
+        if (!sqlite_process::can_start() && !get_config('qtype_dblab', 'allowinprocess')) {
             return ['available' => false, 'reason' => 'proc_open'];
         }
         return ['available' => true, 'reason' => ''];
@@ -67,59 +67,12 @@ class verifier {
      * @param float $timeoutsec Hard timeout in seconds
      * @return array
      */
-    public static function run_worker(array $payload, float $timeoutsec = self::QUERY_TIMEOUT_SEC): array {
-        $worker = dirname(__DIR__, 2) . '/cli/worker.php';
-        $phpbin = defined('PHP_BINARY') && PHP_BINARY ? PHP_BINARY : 'php';
-        $cmd = [$phpbin, '-d', 'memory_limit=64M', $worker];
-        $spec = [
-            0 => ['pipe', 'r'],
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-        $proc = @proc_open($cmd, $spec, $pipes);
-        if (!is_resource($proc)) {
-            return ['ok' => false, 'error' => 'Failed to start SQLite verifier worker process'];
+    public static function run_worker(array $payload, float $timeoutsec = sqlite_process::TIMEOUT_SEC): array {
+        $result = sqlite_process::run($payload, $timeoutsec);
+        if (!empty($result['unavailable'])) {
+            self::$workerfailure = (string) $result['error'];
         }
-
-        fwrite($pipes[0], json_encode($payload));
-        fclose($pipes[0]);
-        stream_set_blocking($pipes[1], false);
-        stream_set_blocking($pipes[2], false);
-
-        $stdout = '';
-        $stderr = '';
-        $deadline = microtime(true) + $timeoutsec;
-        $timedout = false;
-
-        while (true) {
-            $stdout .= (string) stream_get_contents($pipes[1]);
-            $stderr .= (string) stream_get_contents($pipes[2]);
-            $status = proc_get_status($proc);
-            if (!$status['running']) {
-                break;
-            }
-            if (microtime(true) >= $deadline) {
-                $timedout = true;
-                proc_terminate($proc, 9);
-                break;
-            }
-            usleep(10000);
-        }
-
-        $stdout .= (string) stream_get_contents($pipes[1]);
-        $stderr .= (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        proc_close($proc);
-
-        if ($timedout) {
-            return ['ok' => false, 'error' => 'Query timed out after ' . $timeoutsec . 's', 'timeout' => true];
-        }
-        $decoded = json_decode(trim($stdout), true);
-        if (!is_array($decoded)) {
-            return ['ok' => false, 'error' => trim($stderr) ?: 'Invalid verifier output'];
-        }
-        return $decoded;
+        return $result;
     }
 
     /**
@@ -142,6 +95,34 @@ class verifier {
      * @return array{fraction: float, passed: bool, message: string, details: array}
      */
     public static function grade(array $questioncfg, string $studentsql): array {
+        self::$workerfailure = '';
+        $result = self::grade_mode($questioncfg, $studentsql);
+        if (self::$workerfailure !== '') {
+            // The server failed, so the answer was not graded at all: this must not look like a wrong answer.
+            debugging('qtype_dblab: the SQLite worker cannot run: ' . self::$workerfailure, DEBUG_NORMAL);
+            return ['fraction' => 0.0, 'passed' => false, 'message' => 'env_unavailable:worker', 'details' => []];
+        }
+        return $result;
+    }
+
+    /**
+     * Whether a result of grade() says that the server could not grade, so that the answer waits for the teacher.
+     *
+     * @param array $result
+     * @return bool
+     */
+    public static function is_ungraded(array $result): bool {
+        return strpos((string) ($result['message'] ?? ''), 'env_unavailable:') === 0;
+    }
+
+    /**
+     * Grade by the mode of the question.
+     *
+     * @param array $questioncfg
+     * @param string $studentsql
+     * @return array{fraction: float, passed: bool, message: string, details: array}
+     */
+    private static function grade_mode(array $questioncfg, string $studentsql): array {
         $opts = json_decode((string) ($questioncfg['gradingconfig'] ?? '{}'), true);
         if (!is_array($opts)) {
             $opts = [];
@@ -804,7 +785,7 @@ class verifier {
         }
         $run = self::run_worker(
             ['dbTests' => ['variants' => array_merge([$base], $broken), 'tests' => $read['tests']]],
-            self::QUERY_TIMEOUT_SEC * 4
+            sqlite_process::TIMEOUT_SEC * 4
         );
         if (empty($run['ok'])) {
             return ['fraction' => 0.0, 'passed' => false, 'message' => $run['error'] ?? 'sql_error', 'details' => []];

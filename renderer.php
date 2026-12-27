@@ -185,6 +185,10 @@ class qtype_dblab_renderer extends qtype_renderer {
             return html_writer::div(get_string('feedback_passed', 'qtype_dblab'), 'alert alert-success py-1 px-2 small mt-2');
         }
 
+        if (\qtype_dblab\local\verifier::is_ungraded($res)) {
+            return html_writer::div(get_string('gradingunavailable', 'qtype_dblab'), 'alert alert-warning py-1 px-2 small mt-2');
+        }
+
         $msg = (string) ($res['message'] ?? '');
         $nosql = in_array($question->gradingmode, ['nosql_result', 'nosql_state'], true);
         if ($nosql && $msg === 'wrong_result') {

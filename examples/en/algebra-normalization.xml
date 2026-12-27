@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Relational algebra</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>RA 01 - selection</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write a relational algebra expression for the students with an average grade above 4.5.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>σ[avg_grade &gt; 4.5](students)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>RA 02 - projection</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write a relational algebra expression for the first and last names of the students.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>π[first_name, last_name](students)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>RA 03 - join</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write a relational algebra expression which joins the students with their classes and keeps the first name and the name of the class.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>π[first_name, name](students ⋈[students.class_id = classes.id] classes)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>RA 04 - difference</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Write a relational algebra expression for the ids of the customers who have no orders. Name the only column <code>id</code>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>store</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>ra_result</gradingmode>
+    <referencesql>π[id](customers) − π[customer_id](orders)</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Normalization</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>NF 01 - transitive dependency</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Find the candidate keys and the normal form of the relation.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>normalization</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"relation": "R(A, B, C)", "fds": "A -&gt; B; B -&gt; C", "ask": ["keys", "nf"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NF 02 - composite key</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Find the candidate keys and the normal form of the relation.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>normalization</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"relation": "R(A, B, C, D)", "fds": "A B -&gt; C; C -&gt; D", "ask": ["keys", "nf"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>NF 03 - decomposition into 3NF</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Every student attends one class, and every class has one form teacher. Find the candidate keys and the normal form, then decompose the relation into 3NF without losing data or dependencies.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>normalization</gradingmode>
+    <referencesql></referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"relation": "Attends(student, class, teacher)", "fds": "student -&gt; class; class -&gt; teacher", "ask": ["keys", "nf", "decomposition"]}</gradingconfig>
+  </question>
+</quiz>

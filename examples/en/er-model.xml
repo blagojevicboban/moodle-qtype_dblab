@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/ER model</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>ER 01 - one to many</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Every student belongs to exactly one class, and a class has many students. Draw the ER model in the editor: the entities <code>Class</code> (<code>id</code>, <code>name</code>) and <code>Student</code> (<code>student_no</code>, <code>first_name</code>, <code>last_name</code>), and the relationship <code>belongs to</code>. Mark the keys and the total participation.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>er_model</gradingmode>
+    <referencesql>{"schema": "er-v1", "entities": [{"id": "c", "name": "Class", "weak": false, "identifiedBy": null, "attributes": [{"name": "id", "type": "INTEGER", "key": true, "multi": false, "derived": false}, {"name": "name", "type": "TEXT", "key": false, "multi": false, "derived": false}]}, {"id": "s", "name": "Student", "weak": false, "identifiedBy": null, "attributes": [{"name": "student_no", "type": "TEXT", "key": true, "multi": false, "derived": false}, {"name": "first_name", "type": "TEXT", "key": false, "multi": false, "derived": false}, {"name": "last_name", "type": "TEXT", "key": false, "multi": false, "derived": false}]}], "relationships": [{"id": "r1", "name": "belongs to", "identifying": false, "attributes": [], "ends": [{"entity": "s", "card": "N", "total": true, "role": ""}, {"entity": "c", "card": "1", "total": false, "role": ""}]}], "generalizations": []}</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"synonyms": {"student": ["pupil"], "class": ["form", "group"]}}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>ER 02 - many to many</text></name>
+    <questiontext format="html"><text><![CDATA[<p>An author writes many books, and a book can have several authors. Every book has at least one author. Draw the ER model in the editor: the entities <code>Book</code> (<code>isbn</code>, <code>title</code>) and <code>Author</code> (<code>id</code>, <code>name</code>), and the relationship <code>writes</code>. Mark the keys and the total participation.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>er_model</gradingmode>
+    <referencesql>{"schema": "er-v1", "entities": [{"id": "b", "name": "Book", "weak": false, "identifiedBy": null, "attributes": [{"name": "isbn", "type": "TEXT", "key": true, "multi": false, "derived": false}, {"name": "title", "type": "TEXT", "key": false, "multi": false, "derived": false}]}, {"id": "a", "name": "Author", "weak": false, "identifiedBy": null, "attributes": [{"name": "id", "type": "INTEGER", "key": true, "multi": false, "derived": false}, {"name": "name", "type": "TEXT", "key": false, "multi": false, "derived": false}]}], "relationships": [{"id": "r1", "name": "writes", "identifying": false, "attributes": [], "ends": [{"entity": "a", "card": "N", "total": false, "role": ""}, {"entity": "b", "card": "M", "total": true, "role": ""}]}], "generalizations": []}</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"synonyms": {"author": ["writer"]}}</gradingconfig>
+  </question>
+</quiz>

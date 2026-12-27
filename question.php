@@ -203,7 +203,7 @@ class qtype_dblab_question extends question_graded_automatically {
      * Grade a response on the server.
      *
      * @param array $response
-     * @return array{0: float, 1: question_state}
+     * @return array{0: float|null, 1: question_state}
      */
     public function grade_response(array $response): array {
         $sql = $this->answer_text($response);
@@ -218,6 +218,10 @@ class qtype_dblab_question extends question_graded_automatically {
             'hiddenseedsql' => $this->hiddenseedsql,
             'gradingconfig' => $this->gradingconfig,
         ], $sql);
+        if (\qtype_dblab\local\verifier::is_ungraded($res)) {
+            // The server could not grade (no SQLite, no runner): the teacher grades, or a regrade later.
+            return [null, question_state::$needsgrading];
+        }
         $fraction = (float) ($res['fraction'] ?? 0.0);
         return [$fraction, question_state::graded_state_for_fraction($fraction)];
     }

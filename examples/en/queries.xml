@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/DBLab-EN/Queries</text></category>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 01 - columns</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the first and last name of every student.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT first_name, last_name FROM students</referencesql>
+    <hiddenseedsql>INSERT INTO students (first_name, last_name, birth_year, avg_grade, class_id) VALUES ('Clara', 'Adams', 2007, 4.88, 2);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 02 - LIKE</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show all data of the students whose last name starts with the letter R.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT * FROM students WHERE last_name LIKE 'R%'</referencesql>
+    <hiddenseedsql>INSERT INTO students (first_name, last_name, birth_year, avg_grade, class_id) VALUES ('Clara', 'Reed', 2009, 4.1, 2);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 03 - BETWEEN</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the title and the year of the movies made from 2000 to 2015, including both years.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>movies</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT title, year FROM movies WHERE year BETWEEN 2000 AND 2015</referencesql>
+    <hiddenseedsql>INSERT INTO movies (title, year, genre, rating, length_min, director_id) VALUES ('First', 2000, 'Drama', 7, 90, 1), ('Last', 2015, 'Drama', 7, 90, 1), ('After', 2016, 'Drama', 7, 90, 1);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 04 - DISTINCT</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show every product category once.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>store</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT DISTINCT category FROM products</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["DISTINCT"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>SELECT 05 - IS NULL</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the <code>id</code> and the <code>book_id</code> of the loans which have not been returned yet.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT id, book_id FROM loans WHERE returned_on IS NULL</referencesql>
+    <hiddenseedsql>INSERT INTO loans (book_id, member_id, loaned_on, returned_on) VALUES (2, 3, '2026-11-20', NULL);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>JOIN 01 - three tables</text></name>
+    <questiontext format="html"><text><![CDATA[<p>For every grade show the first name of the student, the name of the subject and the grade.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>school</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT s.first_name, p.name, g.grade FROM grades g JOIN students s ON s.id = g.student_id JOIN subjects p ON p.id = g.subject_id</referencesql>
+    <hiddenseedsql>INSERT INTO grades (student_id, subject_id, grade, grade_date) VALUES (8, 4, 2, '2026-11-20');</hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["JOIN"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>JOIN 02 - LEFT JOIN</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the name of every customer and the number of their orders. Customers without orders are shown with 0.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>store</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT c.name, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>JOIN 03 - a table with itself</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the name of every employee who has a manager, and the name of that manager.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>company</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT e.name, m.name AS manager FROM employees e JOIN employees m ON m.id = e.manager_id</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>GROUP BY 01 - SUM</text></name>
+    <questiontext format="html"><text><![CDATA[<p>For every order show its id and its total value (quantity times unit price).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>store</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id</referencesql>
+    <hiddenseedsql>INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (4, 5, 2, 4100);</hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["GROUP BY"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>GROUP BY 02 - HAVING</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the city and the number of patients for the cities with more than one patient.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>hospital</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT city, COUNT(*) AS patient_count FROM patients GROUP BY city HAVING COUNT(*) &gt; 1</referencesql>
+    <hiddenseedsql>INSERT INTO patients (name, birth_year, city) VALUES ('Clara Adams', 1990, 'Nis');</hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["GROUP BY", "HAVING"]}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Subquery 01 - above the average</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the name and the salary of the employees whose salary is above the average salary of all employees.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>company</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT name, salary FROM employees WHERE salary &gt; (SELECT AVG(salary) FROM employees)</referencesql>
+    <hiddenseedsql>INSERT INTO employees (name, position, salary, department_id, manager_id) VALUES ('Clara Adams', 'Director', 900000, 1, NULL);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Subquery 02 - NOT EXISTS</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the title of the books which have never been loaned.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>library</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT title FROM books b WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.book_id = b.id)</referencesql>
+    <hiddenseedsql>INSERT INTO books (title, author_id, year, genre, available) VALUES ('Animal Farm', 3, 1945, 'Satire', 1);</hiddenseedsql>
+    <gradingconfig>{}</gradingconfig>
+  </question>
+  <question type="dblab">
+    <name><text>Window 01 - RANK</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Show the title, the genre and the rank of every movie by rating inside its genre (the best movie has rank 1).</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <dataset>movies</dataset>
+    <customschemasql></customschemasql>
+    <startersql></startersql>
+    <gradingmode>select_result</gradingmode>
+    <referencesql>SELECT title, genre, RANK() OVER (PARTITION BY genre ORDER BY rating DESC) AS rank_in_genre FROM movies</referencesql>
+    <hiddenseedsql></hiddenseedsql>
+    <gradingconfig>{"requiredClauses": ["OVER"]}</gradingconfig>
+  </question>
+</quiz>

@@ -123,6 +123,9 @@ class test_grading extends external_api {
 
         $passed = !empty($res['passed']);
         $message = (string) ($res['message'] ?? '');
+        if (verifier::is_ungraded($res)) {
+            return ['passed' => false, 'fraction' => 0.0, 'message' => get_string('gradingunavailable', 'qtype_dblab')];
+        }
         return [
             'passed' => $passed,
             'fraction' => (float) ($res['fraction'] ?? 0.0),
