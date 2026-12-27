@@ -86,6 +86,7 @@ $string['tb_forbiddenkeywords'] = 'Забрањене кључне речи (о�
 $string['tb_hiddencalls'] = 'Скривени позиви / провере (по један у реду)';
 $string['tb_ignoreroworder'] = 'Игнориши редослед редова';
 $string['tb_jsononlyhint'] = 'Опције за овај режим оцењивања подесите директно у JSON пољу испод.';
+$string['tb_noreference'] = 'Нема решења за проверу. Упишите га у поље за референтно решење; у овом режиму оцењивања служи само као пример одговора.';
 $string['tb_nosqldataset'] = 'ID NoSQL скупа података';
 $string['tb_nosqlmodel'] = 'NoSQL модел';
 $string['tb_relation'] = 'Шема релације';

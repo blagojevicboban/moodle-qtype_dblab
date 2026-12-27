@@ -86,6 +86,7 @@ $string['tb_forbiddenkeywords'] = 'Forbidden keywords (comma-separated)';
 $string['tb_hiddencalls'] = 'Hidden calls / checks (one per line)';
 $string['tb_ignoreroworder'] = 'Ignore row order';
 $string['tb_jsononlyhint'] = 'Configure options for this grading mode directly in the JSON box below.';
+$string['tb_noreference'] = 'There is no solution to test. Write one in the Reference solution field; it is used only as a sample answer in this grading mode.';
 $string['tb_nosqldataset'] = 'NoSQL dataset ID';
 $string['tb_nosqlmodel'] = 'NoSQL model';
 $string['tb_relation'] = 'Relation schema';

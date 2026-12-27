@@ -195,26 +195,7 @@ class qtype_dblab_question extends question_graded_automatically {
             return ['answer' => $this->referencesql];
         }
         $opts = $this->grading_options();
-        try {
-            $relation = \qtype_dblab\local\normalize::parse_relation((string) ($opts['relation'] ?? ''));
-            $attributes = $relation['attributes'];
-            $dependencies = \qtype_dblab\local\normalize::parse_dependencies($attributes, (string) ($opts['fds'] ?? ''));
-        } catch (\InvalidArgumentException $e) {
-            return [];
-        }
-        $all = (1 << count($attributes)) - 1;
-        $set = fn($mask) => \qtype_dblab\local\normalize::set_text($attributes, $mask);
-        $keys = \qtype_dblab\local\normalize::candidate_keys($all, $dependencies);
-        $parts = \qtype_dblab\local\normalize::decompose($all, $dependencies);
-        $correct = [
-            'keys' => implode('; ', array_map(fn($key) => '{' . $set($key) . '}', $keys)),
-            'nf' => \qtype_dblab\local\normalize::normal_form($all, $dependencies),
-            'decomposition' => implode('; ', array_map(
-                fn($part, $i) => 'R' . ($i + 1) . '(' . $set($part) . ')',
-                $parts,
-                array_keys($parts)
-            )),
-        ];
+        $correct = \qtype_dblab\local\normalize::correct_answer((string) ($opts['relation'] ?? ''), (string) ($opts['fds'] ?? ''));
         return array_intersect_key($correct, array_flip($this->answer_fields()));
     }
 

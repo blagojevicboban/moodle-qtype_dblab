@@ -148,7 +148,7 @@ class qtype_dblab_edit_form extends question_edit_form {
                 $errors['referencesql'] = get_string('invaliderreference', 'qtype_dblab');
             }
         } else if ($mode === 'nosql_result' || $mode === 'nosql_state') {
-            $model = (string) ($opts['model'] ?? '');
+            $model = (string) ($opts['model'] ?? 'document');
             if (!in_array($model, ['document', 'kv', 'graph'], true)) {
                 $errors['gradingconfig'] = get_string('invalidnosqlmodel', 'qtype_dblab');
             }

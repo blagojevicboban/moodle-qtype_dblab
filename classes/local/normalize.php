@@ -445,4 +445,34 @@ class normalize {
         }
         return true;
     }
+
+    /**
+     * The correct answer of a normalization question, in the form a student writes it.
+     *
+     * @param string $relationtext
+     * @param string $fdstext
+     * @return array<string, string> keys, nf and decomposition; empty when the task cannot be read
+     */
+    public static function correct_answer(string $relationtext, string $fdstext): array {
+        try {
+            $attributes = self::parse_relation($relationtext)['attributes'];
+            $dependencies = self::parse_dependencies($attributes, $fdstext);
+        } catch (\InvalidArgumentException $e) {
+            return [];
+        }
+        $all = (1 << count($attributes)) - 1;
+        $parts = self::decompose($all, $dependencies);
+        return [
+            'keys' => implode('; ', array_map(
+                fn($key) => '{' . self::set_text($attributes, $key) . '}',
+                self::candidate_keys($all, $dependencies)
+            )),
+            'nf' => self::normal_form($all, $dependencies),
+            'decomposition' => implode('; ', array_map(
+                fn($part, $i) => 'R' . ($i + 1) . '(' . self::set_text($attributes, $part) . ')',
+                $parts,
+                array_keys($parts)
+            )),
+        ];
+    }
 }

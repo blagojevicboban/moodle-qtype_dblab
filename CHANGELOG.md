@@ -6,7 +6,7 @@ All notable changes to `qtype_dblab` are documented in this file.
 
 ### Added
 - Contextual visual Test Builder in the question editing form supporting SQL/RA, DML, Normalization, NoSQL and MariaDB routine modes.
-- "Test grading" button in the question editing form backed by the new `qtype_dblab_test_grading` AJAX external service.
+- "Test grading" button in the question editing form backed by the new `qtype_dblab_test_grading` AJAX external service. For normalization the correct answer is computed from the relation and its dependencies.
 - Full form validation for `gradingconfig` JSON, required `referencesql`, `er-v1` ER references and NoSQL `model`.
 - English SQL (`examples/en/sql-basics.xml`) and NoSQL (`examples/nosql/nosql.xml`) Moodle XML question banks.
 - Node unit tests (`tests/js/edit_attempt.test.mjs`) and CI job checking JS lazy imports, strings and NoSQL bundles.

@@ -29,6 +29,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use qtype_dblab\local\normalize;
 use qtype_dblab\local\verifier;
 use required_capability_exception;
 
@@ -54,7 +55,7 @@ class test_grading extends external_api {
             'referencesql' => new external_value(PARAM_RAW, 'Reference solution', VALUE_DEFAULT, ''),
             'hiddenseedsql' => new external_value(PARAM_RAW, 'Hidden seed SQL', VALUE_DEFAULT, ''),
             'gradingconfig' => new external_value(PARAM_RAW, 'Grading options JSON', VALUE_DEFAULT, '{}'),
-            'sampleanswer' => new external_value(PARAM_RAW, 'Optional sample student answer (defaults to reference)', VALUE_DEFAULT, ''),
+            'sampleanswer' => new external_value(PARAM_RAW, 'Sample answer (defaults to the reference)', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -103,6 +104,14 @@ class test_grading extends external_api {
         }
 
         $answer = trim($params['sampleanswer']) !== '' ? $params['sampleanswer'] : $params['referencesql'];
+        if (trim($answer) === '' && $params['gradingmode'] === 'normalization') {
+            // This mode has no reference: the correct answer is computed from the relation and its dependencies.
+            $opts = json_decode($params['gradingconfig'], true);
+            $opts = is_array($opts) ? $opts : [];
+            $answer = json_encode(normalize::correct_answer((string) ($opts['relation'] ?? ''), (string) ($opts['fds'] ?? '')));
+        } else if (trim($answer) === '') {
+            return ['passed' => false, 'fraction' => 0.0, 'message' => get_string('tb_noreference', 'qtype_dblab')];
+        }
         $res = verifier::grade([
             'dataset' => $params['dataset'],
             'customschemasql' => $params['customschemasql'],
@@ -112,10 +121,14 @@ class test_grading extends external_api {
             'gradingconfig' => $params['gradingconfig'],
         ], $answer);
 
+        $passed = !empty($res['passed']);
+        $message = (string) ($res['message'] ?? '');
         return [
-            'passed' => !empty($res['passed']),
+            'passed' => $passed,
             'fraction' => (float) ($res['fraction'] ?? 0.0),
-            'message' => (string) ($res['message'] ?? ''),
+            'message' => $passed
+                ? get_string('feedback_passed', 'qtype_dblab')
+                : get_string('feedback_failed', 'qtype_dblab', $message),
         ];
     }
 
@@ -128,7 +141,7 @@ class test_grading extends external_api {
         return new external_single_structure([
             'passed' => new external_value(PARAM_BOOL, 'Whether the grading check passed'),
             'fraction' => new external_value(PARAM_FLOAT, 'Awarded grade fraction between 0 and 1'),
-            'message' => new external_value(PARAM_TEXT, 'Verification feedback message'),
+            'message' => new external_value(PARAM_RAW, 'Verification feedback message'),
         ]);
     }
 }
