@@ -24,6 +24,7 @@
 
 namespace qtype_dblab;
 
+use qtype_dblab\local\nosql;
 use qtype_dblab\local\verifier;
 
 /**
@@ -35,6 +36,11 @@ use qtype_dblab\local\verifier;
  * @covers     \qtype_dblab\local\verifier
  */
 final class question_bank_test extends \advanced_testcase {
+    protected function tearDown(): void {
+        nosql::$runner = null;
+        parent::tearDown();
+    }
+
     /**
      * Each example question is graded as correct with its own reference answer.
      */
@@ -84,5 +90,115 @@ final class question_bank_test extends \advanced_testcase {
             }
         }
         $this->assertGreaterThan(10, $count);
+    }
+
+    /**
+     * The questions of the example banks with one of the grading modes.
+     *
+     * @param string[] $modes
+     * @return array<string, array> file and name of the question => configuration for the verifier, and the text
+     */
+    private static function questions(array $modes): array {
+        $found = [];
+        foreach (glob(__DIR__ . '/../examples/*/*.xml') as $file) {
+            foreach (simplexml_load_file($file)->question as $question) {
+                if (!in_array((string) $question->gradingmode, $modes, true)) {
+                    continue;
+                }
+                $cfg = ['text' => (string) $question->questiontext->text];
+                $fields = ['dataset', 'customschemasql', 'gradingmode', 'referencesql', 'hiddenseedsql', 'gradingconfig'];
+                foreach ($fields as $field) {
+                    $cfg[$field] = (string) $question->$field;
+                }
+                $found[basename(dirname($file)) . '/' . basename($file) . ': ' . $question->name->text] = $cfg;
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * A query with the right columns and no rows must not pass: the correct result of a question may not be empty.
+     */
+    public function test_empty_result_fails(): void {
+        $env = verifier::check_environment();
+        if (!$env['available']) {
+            $this->markTestSkipped('SQLite verifier environment unavailable: ' . $env['reason']);
+        }
+        $questions = self::questions(['select_result', 'ra_result']);
+        $this->assertNotEmpty($questions);
+        $passed = [];
+        foreach ($questions as $name => $cfg) {
+            $reference = rtrim($cfg['referencesql'], "; \n");
+            $empty = $cfg['gradingmode'] === 'ra_result' ? "({$reference}) − ({$reference})"
+                : "SELECT * FROM ({$reference}) WHERE 1 = 0";
+            // The extra clauses some questions ask for are not the subject here.
+            $cfg['gradingconfig'] = json_encode(array_diff_key(
+                json_decode($cfg['gradingconfig'], true) ?: [],
+                ['requiredClauses' => 1, 'forbiddenKeywords' => 1]
+            ) ?: new \stdClass());
+            $res = verifier::grade($cfg, $empty);
+            if ($res['passed']) {
+                $passed[] = $name;
+            } else {
+                $this->assertStringStartsWith('row_', $res['message'], $name);
+            }
+        }
+        $this->assertSame([], $passed);
+    }
+
+    /**
+     * The NoSQL references work on their datasets, and a script which finds and changes nothing does not pass.
+     */
+    public function test_nosql_references(): void {
+        $probe = @shell_exec('node --version 2>&1');
+        if (!is_string($probe) || !preg_match('/^v\d+/', trim($probe))) {
+            $this->markTestSkipped('node is not installed');
+        }
+        nosql::$runner = function (string $code, array $files): array {
+            $dir = make_request_directory();
+            file_put_contents($dir . '/prog.js', $code);
+            foreach ($files as $file) {
+                file_put_contents($dir . '/' . $file['name'], $file['text']);
+            }
+            $out = shell_exec('cd ' . escapeshellarg($dir) . ' && node prog.js 2>&1');
+            return ['status' => 'ok', 'stdout' => (string) $out, 'stderr' => ''];
+        };
+        $nothing = [
+            'document' => "db.nothing.find({}, {_id: 0})",
+            'kv' => 'ZREVRANGE nothing 0 2 WITHSCORES',
+            'graph' => 'MATCH (n:Nothing) RETURN n.name',
+        ];
+        $questions = self::questions(['nosql_result', 'nosql_state']);
+        $this->assertNotEmpty($questions);
+        $passed = [];
+        foreach ($questions as $name => $cfg) {
+            $res = verifier::grade($cfg, $cfg['referencesql']);
+            $this->assertTrue($res['passed'], $name . ' - ' . $res['message']);
+            $res = verifier::grade($cfg, $nothing[json_decode($cfg['gradingconfig'], true)['model']]);
+            if ($res['fraction'] > 0) {
+                $passed[] = $name . ' ' . $res['fraction'];
+            }
+        }
+        $this->assertSame([], $passed);
+    }
+
+    /**
+     * An ER question names every attribute which is graded.
+     */
+    public function test_er_questions_name_the_attributes(): void {
+        $questions = self::questions(['er_model']);
+        $this->assertNotEmpty($questions);
+        $missing = [];
+        foreach ($questions as $name => $cfg) {
+            $model = json_decode($cfg['referencesql'], true);
+            foreach (array_merge($model['entities'], $model['relationships']) as $element) {
+                foreach ($element['attributes'] as $attribute) {
+                    if (!str_contains($cfg['text'], '<code>' . $attribute['name'] . '</code>')) {
+                        $missing[] = "{$name}: {$element['name']}.{$attribute['name']}";
+                    }
+                }
+            }
+        }
+        $this->assertSame([], $missing);
     }
 }

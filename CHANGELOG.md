@@ -2,6 +2,14 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- Example questions whose correct result was empty, so that any query without rows got full marks: *SELECT 04*, *SELECT 05*, *HAVING 01* and *Podupit 03* (`examples/bp-2`), *NoSQL 01*, *02* and *03* (`examples/nosql`, they used a field and a key which the sample data does not have).
+- The example question *ER 01* (`examples/bp-2`) names the attributes, keys and participation it grades.
+
+Questions imported earlier keep the old text and checks: import the files again to get the corrected ones.
+
 ## [1.6.1] - 2026-12-28
 
 ### Fixed

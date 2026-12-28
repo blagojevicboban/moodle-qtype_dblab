@@ -5,7 +5,7 @@
   </question>
   <question type="dblab">
     <name><text>ER 01 - veza 1:N</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Svaki učenik pripada tačno jednom odeljenju, a u odeljenju je više učenika. Nacrtajte ER model (entiteti Odeljenje i Učenik, veza „pripada“) u ER editoru i predajte ga.</p>]]></text></questiontext>
+    <questiontext format="html"><text><![CDATA[<p>Svaki učenik pripada tačno jednom odeljenju, a u odeljenju je više učenika. Nacrtajte ER model u ER editoru: entitete Odeljenje (<code>id</code>, <code>naziv</code>) i Učenik (<code>jmbg</code>, <code>ime</code>, <code>prezime</code>) i vezu „pripada“. Označite ključeve i obavezno učešće u vezi, pa predajte model.</p>]]></text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1.0000000</defaultgrade>
     <penalty>0.3333333</penalty>

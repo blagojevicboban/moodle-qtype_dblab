@@ -5,7 +5,7 @@
   </question>
   <question type="dblab">
     <name><text>NoSQL 01 - MongoDB find and sort</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Find all students in <code>students</code> whose <code>avg_grade</code> is at least 4.6, returning only <code>name</code> and <code>avg_grade</code> (without <code>_id</code>), sorted by <code>avg_grade</code> descending.</p>]]></text></questiontext>
+    <questiontext format="html"><text><![CDATA[<p>Find all students in <code>students</code> from Belgrade (<code>contact.city</code>), returning only <code>first_name</code> and <code>last_name</code> (without <code>_id</code>), sorted by <code>first_name</code>.</p>]]></text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1.0000000</defaultgrade>
     <penalty>0.3333333</penalty>
@@ -14,13 +14,13 @@
     <customschemasql></customschemasql>
     <startersql></startersql>
     <gradingmode>nosql_result</gradingmode>
-    <referencesql>db.students.find({avg_grade: {$gte: 4.6}}, {_id: 0, name: 1, avg_grade: 1}).sort({avg_grade: -1})</referencesql>
+    <referencesql>db.students.find({'contact.city': 'Belgrade'}, {_id: 0, first_name: 1, last_name: 1}).sort({first_name: 1})</referencesql>
     <hiddenseedsql></hiddenseedsql>
     <gradingconfig>{"model": "document", "dataset": "school_doc", "ignoreRowOrder": false}</gradingconfig>
   </question>
   <question type="dblab">
     <name><text>NoSQL 02 - MongoDB deleteMany (state)</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Remove all students from <code>students</code> whose <code>avg_grade</code> is below 4.0.</p>]]></text></questiontext>
+    <questiontext format="html"><text><![CDATA[<p>Remove all students from <code>students</code> born before 2009 (<code>birth_year</code>).</p>]]></text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1.0000000</defaultgrade>
     <penalty>0.3333333</penalty>
@@ -29,13 +29,13 @@
     <customschemasql></customschemasql>
     <startersql></startersql>
     <gradingmode>nosql_state</gradingmode>
-    <referencesql>db.students.deleteMany({avg_grade: {$lt: 4.0}})</referencesql>
+    <referencesql>db.students.deleteMany({birth_year: {$lt: 2009}})</referencesql>
     <hiddenseedsql></hiddenseedsql>
-    <gradingconfig>{"model": "document", "dataset": "school_doc", "calls": ["db.students.countDocuments()"], "hiddenCalls": ["db.students.find({avg_grade: {$lt: 4.0}}).count()"], "ignoreRowOrder": true}</gradingconfig>
+    <gradingconfig>{"model": "document", "dataset": "school_doc", "calls": ["db.students.countDocuments()"], "hiddenCalls": ["db.students.find({}, {_id: 0, first_name: 1, birth_year: 1})"], "ignoreRowOrder": true}</gradingconfig>
   </question>
   <question type="dblab">
     <name><text>NoSQL 03 - Redis ZREVRANGE</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Return the top 3 entries with scores from the sorted set <code>leaderboard</code> in descending order.</p>]]></text></questiontext>
+    <questiontext format="html"><text><![CDATA[<p>Return the top 3 entries with scores from the sorted set <code>scores</code> in descending order.</p>]]></text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1.0000000</defaultgrade>
     <penalty>0.3333333</penalty>
@@ -44,7 +44,7 @@
     <customschemasql></customschemasql>
     <startersql></startersql>
     <gradingmode>nosql_result</gradingmode>
-    <referencesql>ZREVRANGE leaderboard 0 2 WITHSCORES</referencesql>
+    <referencesql>ZREVRANGE scores 0 2 WITHSCORES</referencesql>
     <hiddenseedsql></hiddenseedsql>
     <gradingconfig>{"model": "kv", "dataset": "leaderboard", "ignoreRowOrder": false}</gradingconfig>
   </question>
