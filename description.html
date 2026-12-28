@@ -8,11 +8,10 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>What's new in 1.6.0</strong></p>
+<p><strong>What's new in 1.6.1</strong></p>
 <ul>
-<li><strong>Important fix for PHP-FPM and Apache servers:</strong> questions graded with SQLite got no marks there, because the verifier could not start. Attempts graded before the update can be regraded.</li>
-<li><strong>No lost marks:</strong> when the server cannot grade, the answer waits as <em>Requires grading</em> and is not counted as wrong.</li>
-<li><strong>English question banks:</strong> queries, relational algebra, normalization, data changes, database objects, ER model, MariaDB routines and grants, ready to import from the <a href="https://github.com/blagojevicboban/moodle-qtype_dblab/tree/main/examples/en">examples on GitHub</a>.</li>
+<li><strong>Clear feedback:</strong> a wrong answer gets a sentence in the language of the student (which clause is missing, which row differs, how many checks passed) in place of an internal code.</li>
+<li><strong>Example question corrected:</strong> "Prava 03" (REVOKE) gave full marks without the REVOKE. If you imported it earlier, import the file again or correct its grading options.</li>
 </ul>
 
 <p><strong>Key features</strong></p>

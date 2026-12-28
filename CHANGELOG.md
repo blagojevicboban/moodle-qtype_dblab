@@ -2,6 +2,12 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.6.1] - 2026-12-28
+
+### Fixed
+- Feedback of a wrong answer is a sentence in the language of the student (which clause is missing, which row differs, how many checks passed) in place of an internal code such as `row_mismatch:1`. *Test grading* in the question form uses the same sentences.
+- The example question *Prava 03* gave full marks without the `REVOKE` it asks for. Questions imported earlier keep the old checks: correct their grading options or import the file again.
+
 ## [1.6.0] - 2026-12-27
 
 ### Fixed

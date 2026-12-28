@@ -29,6 +29,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use qtype_dblab\local\feedback;
 use qtype_dblab\local\normalize;
 use qtype_dblab\local\verifier;
 use required_capability_exception;
@@ -122,7 +123,6 @@ class test_grading extends external_api {
         ], $answer);
 
         $passed = !empty($res['passed']);
-        $message = (string) ($res['message'] ?? '');
         if (verifier::is_ungraded($res)) {
             return ['passed' => false, 'fraction' => 0.0, 'message' => get_string('gradingunavailable', 'qtype_dblab')];
         }
@@ -131,7 +131,7 @@ class test_grading extends external_api {
             'fraction' => (float) ($res['fraction'] ?? 0.0),
             'message' => $passed
                 ? get_string('feedback_passed', 'qtype_dblab')
-                : get_string('feedback_failed', 'qtype_dblab', $message),
+                : feedback::text($res),
         ];
     }
 

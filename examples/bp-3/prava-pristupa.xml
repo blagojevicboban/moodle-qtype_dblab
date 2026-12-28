@@ -56,6 +56,6 @@ INSERT INTO clan VALUES (1,'Mika');</customschemasql>
     <referencesql>GRANT SELECT, INSERT ON clan TO ana;
 REVOKE INSERT ON clan FROM ana;</referencesql>
     <hiddenseedsql></hiddenseedsql>
-    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT * FROM knjiga;"}], "hiddenChecks": [{"as": "ana", "sql": "SELECT * FROM clan"}, {"as": "marko", "sql": "SELECT * FROM knjiga"}]}</gradingconfig>
+    <gradingconfig>{"checks": [{"as": "ana", "sql": "SELECT * FROM clan;"}], "hiddenChecks": [{"as": "ana", "sql": "INSERT INTO clan VALUES (9,'Pera')"}, {"as": "ana", "sql": "SELECT * FROM knjiga"}, {"as": "marko", "sql": "SELECT * FROM clan"}]}</gradingconfig>
   </question>
 </quiz>

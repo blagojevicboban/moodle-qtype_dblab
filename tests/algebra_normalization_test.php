@@ -217,7 +217,8 @@ final class algebra_normalization_test extends \advanced_testcase {
         $this->assertStringContainsString("R(A, B, C)\nA -&gt; B\nB -&gt; C", $html);
         $this->assertStringContainsString('_keys', $html);
         $this->assertStringContainsString('_decomposition', $html);
-        $this->assertStringContainsString('normalization_passed:2/3', $html);
+        $this->assertStringContainsString('Checks passed: 2 of 3.', $html);
+        $this->assertStringNotContainsString('normalization_passed', $html);
         $this->assertStringContainsString('R1(A, B); R2(B, C)', $html);
         $this->assertStringNotContainsString('hidden-value', $html);
 
