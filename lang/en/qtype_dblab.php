@@ -65,6 +65,7 @@ $string['feedback_nosql_partial'] = '{$a->passed} of {$a->total} checks give the
 $string['feedback_nosql_wrong'] = 'The result differs from the reference.';
 $string['feedback_partial'] = 'Checks passed: {$a->passed} of {$a->total}.';
 $string['feedback_passed'] = 'All verification checks passed.';
+$string['feedback_routine_constant'] = 'The routine gives the same result for every call. The result must depend on the arguments or the data.';
 $string['feedback_row'] = 'Row {$a} is not the expected one. Check the values and the order of the rows.';
 $string['feedback_row_count'] = 'The result does not have the expected number of rows.';
 $string['feedback_row_set'] = 'Some rows are not the expected ones.';

@@ -65,6 +65,7 @@ $string['feedback_nosql_partial'] = '{$a->passed} од {$a->total} провер�
 $string['feedback_nosql_wrong'] = 'Резултат се разликује од референтног.';
 $string['feedback_partial'] = 'Успешних провера: {$a->passed} од {$a->total}.';
 $string['feedback_passed'] = 'Све провере су успешно прошле.';
+$string['feedback_routine_constant'] = 'Рутина даје исти резултат за сваки позив. Резултат мора да зависи од аргумената или података.';
 $string['feedback_row'] = 'Ред {$a} није очекиван. Проверите вредности и редослед редова.';
 $string['feedback_row_count'] = 'Резултат нема очекивани број редова.';
 $string['feedback_row_set'] = 'Неки редови нису очекивани.';

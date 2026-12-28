@@ -40,6 +40,7 @@ class feedback {
         'dbtests_syntax:empty' => 'feedback_dbtests_empty',
         'dbtests_syntax:rows' => 'feedback_dbtests_rows',
         'hidden_error' => 'feedback_hidden',
+        'routine_constant' => 'feedback_routine_constant',
         'row_count_mismatch' => 'feedback_row_count',
         'row_set_mismatch' => 'feedback_row_set',
         'sql_error' => 'feedback_sql_unknown',

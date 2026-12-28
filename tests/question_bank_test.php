@@ -117,6 +117,27 @@ final class question_bank_test extends \advanced_testcase {
     }
 
     /**
+     * The calls of the questions about a sum have different correct results.
+     */
+    public function test_routine_calls_differ(): void {
+        $found = 0;
+        foreach (self::questions(['routine_result']) as $name => $cfg) {
+            if (!str_contains($cfg['referencesql'], 'RETURN a + b')) {
+                continue;
+            }
+            $opts = json_decode($cfg['gradingconfig'], true);
+            $sums = [];
+            foreach (array_merge($opts['calls'], $opts['hiddenCalls']) as $call) {
+                $this->assertSame(1, preg_match('/\((-?\d+), (-?\d+)\)/', $call, $m), $name);
+                $sums[] = $m[1] + $m[2];
+            }
+            $this->assertSame($sums, array_unique($sums), $name);
+            $found++;
+        }
+        $this->assertSame(2, $found);
+    }
+
+    /**
      * A query with the right columns and no rows must not pass: the correct result of a question may not be empty.
      */
     public function test_empty_result_fails(): void {

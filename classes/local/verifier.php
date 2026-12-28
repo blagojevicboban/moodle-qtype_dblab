@@ -356,11 +356,28 @@ class verifier {
     }
 
     /**
+     * The values in the output of a call, without the frame and the headings of the tables: a heading repeats the call.
+     *
+     * @param string $output Tables as the client of MariaDB prints them
+     * @return string
+     */
+    private static function call_values(string $output): string {
+        if (!preg_match('/^\+[-+]+\+/m', $output)) {
+            // Without a frame the first line is the heading.
+            return trim(preg_replace('/^.*(\R|$)/', '', ltrim($output), 1));
+        }
+        $rows = preg_replace('/^\+[-+]+\+\R\|.*\|\R\+[-+]+\+$/m', '', $output);
+        $rows = preg_replace('/^\+[-+]+\+\s*$/m', '', $rows);
+        return trim(preg_replace('/\s+/', ' ', $rows));
+    }
+
+    /**
      * Grade a function or a procedure of MariaDB: the student's code defines it, hidden calls tell whether it works.
      *
      * Both the reference and the student's code run after the script of the question, then every call of
      * gradingconfig {calls: [...], hiddenCalls: [...]} prints its output after a marker. The fraction is the part of
-     * the calls (visible and hidden) with the same output as the reference.
+     * the calls (visible and hidden) with the same output as the reference. An answer which gives the same result for
+     * every call, while the reference does not, solves nothing and gets no marks.
      *
      * @param array $questioncfg
      * @param string $studentsql
@@ -420,6 +437,10 @@ class verifier {
             // Nothing ran: the code of the student has an error, which the runner reports.
             $firstline = trim(strtok(trim((string) ($stu['cmpinfo'] ?? '') . "\n" . (string) ($stu['stderr'] ?? '')), "\n"));
             return $fail($firstline !== '' ? $firstline : 'sql_error');
+        }
+        $isconstant = fn(array $outputs): bool => count(array_unique(array_map([self::class, 'call_values'], $outputs))) === 1;
+        if ($passed > 0 && count($stucalls) === $total && $isconstant($stucalls) && !$isconstant($refcalls)) {
+            return ['details' => ['passed' => $passed, 'total' => $total]] + $fail('routine_constant');
         }
         return [
             'fraction' => round($passed / $total, 4),
@@ -820,6 +841,8 @@ class verifier {
     /**
      * Grade a DDL question (tables, indexes, views and triggers) by introspecting the resulting schema.
      *
+     * Columns of a view which were not asked for are one failed check, unless the view has "extraColumns": true.
+     *
      * @param string $seed
      * @param string $studentsql
      * @param array $opts {expectedTables: array, expectedViews: array, expectedTriggers: array}
@@ -898,6 +921,10 @@ class verifier {
                 if (in_array(strtolower((string) $column), $run['views'][$vkey], true)) {
                     $passed++;
                 }
+            }
+            $asked = array_map(fn($column) => strtolower((string) $column), $spec['columns'] ?? []);
+            if ($asked && empty($spec['extraColumns']) && array_diff($run['views'][$vkey], $asked)) {
+                $checks++;
             }
         }
         foreach ($exptriggers as $spec) {

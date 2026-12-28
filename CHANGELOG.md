@@ -2,11 +2,16 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-28
+
+### Changed
+- MariaDB routines: an answer which gives the same result for every call, such as `RETURN 5`, gets no marks when the results should differ. The feedback says why.
+- DDL questions: a view with columns which were not asked for (`SELECT *`) no longer gets full marks; they are one failed check. To allow them, add `"extraColumns": true` to the view in the grading options.
 
 ### Fixed
 - Example questions whose correct result was empty, so that any query without rows got full marks: *SELECT 04*, *SELECT 05*, *HAVING 01* and *Podupit 03* (`examples/bp-2`), *NoSQL 01*, *02* and *03* (`examples/nosql`, they used a field and a key which the sample data does not have).
 - The example question *ER 01* (`examples/bp-2`) names the attributes, keys and participation it grades.
+- *Funkcija 01* and *Function 01*: the calls have different correct results, so a constant is right for one of them at most.
 
 Questions imported earlier keep the old text and checks: import the files again to get the corrected ones.
 

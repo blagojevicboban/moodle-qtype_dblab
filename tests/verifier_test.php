@@ -24,6 +24,7 @@
 
 namespace qtype_dblab;
 
+use qtype_dblab\local\feedback;
 use qtype_dblab\local\verifier;
 
 /**
@@ -117,7 +118,7 @@ final class verifier_test extends \advanced_testcase {
             'gradingmode' => 'ddl_schema',
             'gradingconfig' => json_encode([
                 'expectedTables' => [['name' => 'ucenici', 'indexes' => [['columns' => ['prezime', 'ime']]]]],
-                'expectedViews' => [['name' => 'v_ucenici', 'columns' => ['ime', 'prosek']]],
+                'expectedViews' => [['name' => 'v_ucenici', 'columns' => ['ime', 'prosek'], 'extraColumns' => true]],
                 'expectedTriggers' => [['table' => 'v_ucenici', 'timing' => 'INSTEAD OF', 'event' => 'UPDATE']],
             ]),
         ];
@@ -131,6 +132,60 @@ final class verifier_test extends \advanced_testcase {
         $this->assertFalse($partial['passed']);
         // Table, view and both columns pass; index order and the missing trigger do not.
         $this->assertSame('ddl_passed:4/6', $partial['message']);
+    }
+
+    /**
+     * Columns of a view which were not asked for cost one check, unless the question allows them.
+     */
+    public function test_view_extra_columns(): void {
+        $this->require_sqlite();
+        $grade = function (string $select, array $extra = []): array {
+            $view = ['name' => 'v_ucenici', 'columns' => ['ime', 'Prosek']] + $extra;
+            $config = json_encode(['expectedViews' => [$view]]);
+            $cfg = ['dataset' => 'skola', 'gradingmode' => 'ddl_schema', 'gradingconfig' => $config];
+            return verifier::grade($cfg, "CREATE VIEW v_ucenici AS SELECT {$select} FROM ucenici;");
+        };
+        $this->assertSame(1.0, $grade('prosek, ime')['fraction']);
+        $all = $grade('*');
+        $this->assertFalse($all['passed']);
+        $this->assertSame(['ddl_passed:3/4', 0.75], [$all['message'], $all['fraction']]);
+        $this->assertSame('ddl_passed:2/3', $grade('ime')['message']);
+        $this->assertTrue($grade('*', ['extraColumns' => true])['passed']);
+    }
+
+    /**
+     * A constant gets no marks, although it is right for one of the calls; a partly right function keeps its marks.
+     */
+    public function test_routine_constant(): void {
+        $this->resetAfterTest();
+        verifier::$sqlrunner = function (string $program): array {
+            preg_match_all("/AS '(@@dblab-[0-9a-f]+:\\d+)';\nSELECT (f\((-?\d+), (-?\d+)\))/", $program, $m, PREG_SET_ORDER);
+            $table = function (string $head, string $value): string {
+                $line = '+' . str_repeat('-', max(strlen($head), strlen($value)) + 2) . "+\n";
+                return $line . "| {$head} |\n" . $line . "| {$value} |\n" . $line;
+            };
+            $out = '';
+            foreach ($m as [, $marker, $call, $a, $b]) {
+                $value = str_contains($program, 'RETURN 5') ? 5 : (str_contains($program, 'ABS') ? abs($a + $b) : $a + $b);
+                $out .= $table($marker, 'NULL') . $table($call, (string) $value);
+            }
+            return ['status' => 'ok', 'stdout' => $out, 'stderr' => ''];
+        };
+        $cfg = [
+            'gradingmode' => 'routine_result',
+            'referencesql' => 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a + b;',
+            'gradingconfig' => '{"calls": ["SELECT f(2, 3);"], "hiddenCalls": ["SELECT f(10, 7)", "SELECT f(-4, 1)"]}',
+        ];
+        $constant = verifier::grade($cfg, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN 5;');
+        $this->assertSame(['routine_constant', 0.0, false], [$constant['message'], $constant['fraction'], $constant['passed']]);
+        $this->assertSame(get_string('feedback_routine_constant', 'qtype_dblab'), feedback::text($constant));
+        $partial = verifier::grade($cfg, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN ABS(a + b);');
+        $this->assertSame('routine_passed:2/3', $partial['message']);
+        $this->assertTrue(verifier::grade($cfg, $cfg['referencesql'])['passed']);
+        // When the right result is the same for every call, a constant may be right.
+        $same = ['gradingconfig' => '{"calls": ["SELECT f(2, 3)", "SELECT f(1, 4)"]}'] + $cfg;
+        $this->assertTrue(verifier::grade($same, 'CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN 5;')['passed']);
+        verifier::$sqlrunner = null;
     }
 
     /**

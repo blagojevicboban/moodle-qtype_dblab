@@ -8,10 +8,11 @@
 
 <p><strong>Live demo:</strong> <a href="https://demo.codelabedu.com">https://demo.codelabedu.com</a></p>
 
-<p><strong>What's new in 1.6.1</strong></p>
+<p><strong>What's new in 1.7.0</strong></p>
 <ul>
-<li><strong>Clear feedback:</strong> a wrong answer gets a sentence in the language of the student (which clause is missing, which row differs, how many checks passed) in place of an internal code.</li>
-<li><strong>Example question corrected:</strong> "Prava 03" (REVOKE) gave full marks without the REVOKE. If you imported it earlier, import the file again or correct its grading options.</li>
+<li><strong>A constant is not a function:</strong> a MariaDB routine which gives the same result for every call, such as <code>RETURN 5</code>, gets no marks when the results should differ, and the student sees why.</li>
+<li><strong>Views with extra columns:</strong> <code>SELECT *</code> in place of the asked columns no longer gets full marks. A question can allow extra columns.</li>
+<li><strong>Better example questions:</strong> no example accepts a query without rows any more. Import the files again to get them.</li>
 </ul>
 
 <p><strong>Key features</strong></p>

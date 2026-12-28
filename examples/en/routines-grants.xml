@@ -16,7 +16,7 @@
     <gradingmode>routine_result</gradingmode>
     <referencesql>CREATE FUNCTION add_two(a INT, b INT) RETURNS INT DETERMINISTIC RETURN a + b;</referencesql>
     <hiddenseedsql></hiddenseedsql>
-    <gradingconfig>{"calls": ["SELECT add_two(2, 3);"], "hiddenCalls": ["SELECT add_two(0, 5)", "SELECT add_two(-4, 4)"]}</gradingconfig>
+    <gradingconfig>{"calls": ["SELECT add_two(2, 3);"], "hiddenCalls": ["SELECT add_two(10, 7)", "SELECT add_two(-4, 1)"]}</gradingconfig>
   </question>
   <question type="dblab">
     <name><text>Function 02 - a query inside</text></name>
