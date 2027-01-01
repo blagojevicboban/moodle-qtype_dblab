@@ -2,6 +2,11 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.8.0] - 2027-01-01
+
+### Added
+- New option *Allow AI hints* of a question: with the plugin `local_labtutor` installed and switched on, students get its hints on that question, also in a quiz. Off by default.
+
 ## [1.7.0] - 2026-12-28
 
 ### Changed
