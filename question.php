@@ -55,6 +55,9 @@ class qtype_dblab_question extends question_graded_automatically {
     /** @var string JSON grading configuration (server-only). */
     public string $gradingconfig = '{}';
 
+    /** @var int|bool Whether students may use Lab Tutor hints on this question. */
+    public $aihints = 0;
+
     /**
      * The grading options of the question.
      *

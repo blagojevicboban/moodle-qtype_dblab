@@ -49,6 +49,7 @@ class qtype_dblab extends question_type {
             'referencesql',
             'hiddenseedsql',
             'gradingconfig',
+            'aihints',
         ];
     }
 

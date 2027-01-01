@@ -106,6 +106,15 @@ class qtype_dblab_edit_form extends question_edit_form {
         $mform->addElement('textarea', 'gradingconfig', get_string('gradingconfig', 'qtype_dblab'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('gradingconfig', PARAM_RAW);
         $mform->setDefault('gradingconfig', '{"strictRowOrder": false, "strictColumnNames": false, "floatTolerance": 0.01}');
+
+        $mform->addElement(
+            'advcheckbox',
+            'aihints',
+            get_string('aihints', 'qtype_dblab'),
+            get_string('aihints_desc', 'qtype_dblab')
+        );
+        $mform->addHelpButton('aihints', 'aihints', 'qtype_dblab');
+        $mform->setDefault('aihints', 0);
     }
 
     /**

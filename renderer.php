@@ -84,9 +84,13 @@ class qtype_dblab_renderer extends qtype_renderer {
             ],
         ];
 
+        $tutor = !$options->readonly && !empty($question->aihints) && class_exists('\\local_labtutor\\local\\tutor')
+            ? \local_labtutor\local\tutor::config($this->page->context, (int) $question->id) : null;
         $this->page->requires->js_call_amd('qtype_dblab/attempt', 'init', [[
             'hostId' => $hostid,
             'contextid' => $this->page->context->id,
+            'questionid' => (int) $question->id,
+            'tutor' => $tutor,
             'inputId' => $inputid,
             'config' => $publiccfg,
             'sqljsBase' => $CFG->wwwroot . '/filter/dblab/thirdparty/sqljs',

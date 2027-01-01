@@ -24,6 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['aihints'] = 'Lab Tutor nagoveštaji';
+$string['aihints_desc'] = 'Dozvoli učenicima da traže postepene nagoveštaje od Lab Tutora na ovom pitanju';
+$string['aihints_help'] = 'Kada je uključeno i opcioni plugin Lab Tutor (local_labtutor) je aktivan na sajtu, učenici mogu tražiti postepene nagoveštaje bez gotovog rešenja.';
 $string['allowinprocess'] = 'Dozvoli ocenjivanje u istom procesu';
 $string['allowinprocess_desc'] = 'Uključi samo ako je proc_open zabranjen na serveru i prihvataš izvršavanje učeničkog SQL-a u glavnom PHP procesu.';
 $string['answer_decomposition'] = 'Dekompozicija u 3NF, na primer R1(A, B); R2(B, C)';
