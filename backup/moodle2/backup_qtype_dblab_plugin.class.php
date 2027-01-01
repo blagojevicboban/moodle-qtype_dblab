@@ -48,6 +48,7 @@ class backup_qtype_dblab_plugin extends backup_qtype_plugin {
             'referencesql',
             'hiddenseedsql',
             'gradingconfig',
+            'aihints',
         ]);
         $pluginwrapper->add_child($dblab);
         $dblab->set_source_table('qtype_dblab_options', ['questionid' => backup::VAR_PARENTID]);

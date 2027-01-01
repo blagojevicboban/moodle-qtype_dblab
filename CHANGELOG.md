@@ -2,6 +2,11 @@
 
 All notable changes to `qtype_dblab` are documented in this file.
 
+## [1.8.1] - 2027-01-01
+
+### Fixed
+- The option *Lab Tutor hints* of a question was lost in course backups and copies of a quiz. Restoring a backup on the same site could also make a second copy of a question that is already there.
+
 ## [1.8.0] - 2027-01-01
 
 ### Added
