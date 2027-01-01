@@ -26,7 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['aihints'] = 'Pistas de Lab Tutor';
 $string['aihints_desc'] = 'Permitir que los estudiantes pidan pistas progresivas a Lab Tutor en esta pregunta';
-$string['aihints_help'] = 'Cuando está activado y el plugin opcional Lab Tutor (local_labtutor) está activo en el sitio, los estudiantes pueden pedir pistas progresivas sin ver la solución.';
+$string['aihints_help'] = 'Cuando está activado y la extensión opcional Lab Tutor (local_labtutor) está activa en el sitio, los estudiantes pueden pedir pistas progresivas sin ver la solución.';
 $string['allowinprocess'] = 'Permitir evaluación alternativa en el mismo proceso';
 $string['allowinprocess_desc'] = 'Actívelo solo si proc_open está deshabilitado en su servidor y acepta ejecutar el SQL del estudiante dentro del proceso PHP web.';
 $string['answer_decomposition'] = 'Descomposición en 3FN, por ejemplo R1(A, B); R2(B, C)';
@@ -80,7 +80,7 @@ $string['gradingconfig'] = 'Opciones de calificación (JSON)';
 $string['gradingmode'] = 'Modo de calificación';
 $string['gradingunavailable'] = 'La calificación automática de SQLite en el servidor no está disponible (falta pdo_sqlite o proc_open). Se requiere calificación manual.';
 $string['hiddenseedsql'] = 'SQL de datos ocultos (anti-hardcode)';
-$string['invaliderreference'] = 'El modelo ER de referencia debe ser un JSON er-v1 válido con un array entities.';
+$string['invaliderreference'] = 'El modelo ER de referencia debe ser un JSON er-v1 válido con un vector entities.';
 $string['invalidgradingconfig'] = 'Las opciones de calificación deben ser un objeto JSON válido.';
 $string['invalidnormalization'] = 'Indique "relation", como R(A, B, C), y "fds", como A -> B; B -> C.';
 $string['invalidnosqlmodel'] = 'Las opciones de calificación NoSQL deben especificar "model" como "document", "kv" o "graph".';
